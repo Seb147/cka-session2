@@ -1,0 +1,373 @@
+/* ===================================
+   Neosoft Training - Slidev Theme
+   =================================== */
+
+/* === Font Import === */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+/* === CSS Variables / Color Palette === */
+:root {
+  /* Font Family */
+  --nst-font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Primary Colors - Neosoft Training */
+  --nst-primary: #051742;
+  --nst-primary-light: #0a2a6e;
+  --nst-primary-dark: #030d29;
+
+  /* Accent Colors */
+  --nst-accent: #00B4D8;
+  --nst-accent-light: #48CAE4;
+  --nst-accent-dark: #0077B6;
+
+  /* Neutral Colors */
+  --nst-white: #FFFFFF;
+  --nst-gray-100: #F8F9FA;
+  --nst-gray-200: #E9ECEF;
+  --nst-gray-300: #DEE2E6;
+  --nst-gray-400: #CED4DA;
+  --nst-gray-500: #ADB5BD;
+  --nst-gray-600: #6C757D;
+  --nst-gray-700: #495057;
+  --nst-gray-800: #343A40;
+  --nst-gray-900: #212529;
+
+  /* Semantic Colors */
+  --nst-success: #28A745;
+  --nst-warning: #FFC107;
+  --nst-danger: #DC3545;
+  --nst-info: #17A2B8;
+
+  /* Gradients */
+  --nst-gradient-primary: linear-gradient(135deg, var(--nst-primary) 0%, var(--nst-primary-light) 100%);
+  --nst-gradient-accent: linear-gradient(135deg, var(--nst-accent-dark) 0%, var(--nst-accent) 100%);
+  --nst-gradient-hero: linear-gradient(135deg, var(--nst-primary) 0%, var(--nst-accent-dark) 100%);
+}
+
+/* === Global Slide Styling === */
+.slidev-layout {
+  --slidev-code-font-size: 0.9em;
+  --slidev-code-line-height: 1.5;
+  font-family: var(--nst-font-family) !important;
+}
+
+/* Apply Poppins globally */
+.slidev-page,
+.slidev-layout,
+.slidev-layout * {
+  font-family: var(--nst-font-family);
+}
+
+/* === Headings === */
+.slidev-layout h1 {
+  color: var(--nst-primary);
+  font-weight: 700;
+  border-bottom: 3px solid var(--nst-accent);
+  padding-bottom: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.slidev-layout h2 {
+  color: var(--nst-primary);
+  font-weight: 600;
+  position: relative;
+}
+
+.slidev-layout h2::before {
+  content: '';
+  position: absolute;
+  left: -1rem;
+  top: 0.2em;
+  height: 1em;
+  width: 4px;
+  background: var(--nst-accent);
+  border-radius: 2px;
+}
+
+.slidev-layout h3 {
+  color: var(--nst-primary-light);
+  font-weight: 600;
+}
+
+/* === Cover Layout === */
+.slidev-layout.cover,
+.slidev-layout.intro {
+  background: var(--nst-gradient-hero) !important;
+  color: var(--nst-white) !important;
+}
+
+.slidev-layout.cover h1,
+.slidev-layout.intro h1 {
+  color: var(--nst-white) !important;
+  border-bottom-color: var(--nst-accent-light) !important;
+  font-size: 3rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.slidev-layout.cover p,
+.slidev-layout.intro p {
+  color: var(--nst-gray-200) !important;
+}
+
+.slidev-layout.cover a,
+.slidev-layout.intro a {
+  color: var(--nst-accent-light) !important;
+}
+
+/* === Section Layout === */
+.slidev-layout.section {
+  background: var(--nst-primary) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slidev-layout.section h1 {
+  color: var(--nst-white) !important;
+  border-bottom: none !important;
+  font-size: 3.5rem;
+  text-align: center;
+  position: relative;
+}
+
+.slidev-layout.section h1::after {
+  content: '';
+  display: block;
+  width: 100px;
+  height: 4px;
+  background: var(--nst-accent);
+  margin: 1rem auto 0;
+  border-radius: 2px;
+}
+
+/* === Quote Layout === */
+.slidev-layout.quote {
+  background: var(--nst-gray-100);
+}
+
+.slidev-layout.quote blockquote {
+  border-left: 5px solid var(--nst-accent);
+  padding-left: 1.5rem;
+  font-style: italic;
+  color: var(--nst-gray-700);
+}
+
+/* === Two Columns Layout Enhancement === */
+.slidev-layout.two-cols .col-left {
+  padding-right: 1.5rem;
+  border-right: 2px solid var(--nst-gray-200);
+}
+
+.slidev-layout.two-cols .col-right {
+  padding-left: 1.5rem;
+}
+
+/* === Code Blocks === */
+.slidev-layout pre {
+  border-radius: 8px;
+  border: 1px solid var(--nst-gray-200);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.slidev-layout code:not(pre code) {
+  background: var(--nst-gray-100);
+  color: var(--nst-accent-dark);
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* === Tables === */
+.slidev-layout table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+
+.slidev-layout table th {
+  background: var(--nst-primary);
+  color: var(--nst-white);
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 600;
+}
+
+.slidev-layout table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--nst-gray-200);
+}
+
+.slidev-layout table tr:nth-child(even) {
+  background: var(--nst-gray-100);
+}
+
+.slidev-layout table tr:hover {
+  background: var(--nst-gray-200);
+}
+
+/* === Lists === */
+.slidev-layout ul {
+  list-style: none;
+  padding-left: 1.5rem;
+}
+
+.slidev-layout ul li {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+
+.slidev-layout ul li::before {
+  content: '';
+  position: absolute;
+  left: -1.2rem;
+  top: 0.5em;
+  width: 8px;
+  height: 8px;
+  background: var(--nst-accent);
+  border-radius: 50%;
+}
+
+.slidev-layout ol {
+  counter-reset: item;
+  list-style: none;
+  padding-left: 2rem;
+}
+
+.slidev-layout ol li {
+  counter-increment: item;
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+
+.slidev-layout ol li::before {
+  content: counter(item);
+  position: absolute;
+  left: -2rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--nst-primary);
+  color: var(--nst-white);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* === Links === */
+.slidev-layout a {
+  color: var(--nst-accent-dark);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.slidev-layout a:hover {
+  border-bottom-color: var(--nst-accent);
+}
+
+/* === Blockquotes === */
+.slidev-layout blockquote {
+  border-left: 4px solid var(--nst-accent);
+  padding: 1rem 1.5rem;
+  background: var(--nst-gray-100);
+  border-radius: 0 8px 8px 0;
+  margin: 1rem 0;
+}
+
+.slidev-layout blockquote p {
+  margin: 0;
+  color: var(--nst-gray-700);
+}
+
+/* === Utility Classes === */
+.nst-highlight {
+  background: linear-gradient(120deg, var(--nst-accent-light) 0%, var(--nst-accent-light) 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 40%;
+  background-position: 0 90%;
+}
+
+.nst-badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  background: var(--nst-primary);
+  color: var(--nst-white);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.nst-badge-accent {
+  background: var(--nst-accent);
+  color: var(--nst-primary);
+}
+
+.nst-card {
+  background: var(--nst-white);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 12px rgba(5, 23, 66, 0.1);
+  border: 1px solid var(--nst-gray-200);
+}
+
+.nst-icon-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: var(--nst-gradient-accent);
+  border-radius: 12px;
+  color: var(--nst-white);
+  font-size: 1.5rem;
+}
+
+/* === Animations === */
+@keyframes nst-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nst-animate {
+  animation: nst-fade-in 0.5s ease-out forwards;
+}
+
+/* === Print Styles === */
+@media print {
+
+  .slidev-layout.cover,
+  .slidev-layout.intro,
+  .slidev-layout.section {
+    background: var(--nst-primary) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* === Dark Mode Support === */
+html.dark {
+  --nst-gray-100: #1a1a2e;
+  --nst-gray-200: #16213e;
+  --nst-gray-700: #e0e0e0;
+  --nst-gray-800: #f0f0f0;
+}
+
+html.dark .slidev-layout h1,
+html.dark .slidev-layout h2,
+html.dark .slidev-layout h3 {
+  color: var(--nst-accent-light);
+}
+
+html.dark .slidev-layout {
+  background: var(--nst-gray-100);
+  color: var(--nst-gray-800);
+}

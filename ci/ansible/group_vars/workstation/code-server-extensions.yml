@@ -1,0 +1,5 @@
+code_server_extra_extensions:
+  - ms-kubernetes-tools.vscode-kubernetes-tools
+
+code_server_extra_entrypoint_scripts:
+  - 03-update-kubeconfig.sh

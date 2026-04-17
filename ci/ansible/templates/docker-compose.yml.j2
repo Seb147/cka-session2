@@ -1,0 +1,75 @@
+services:
+  # ============================================
+  # Nginx - Reverse Proxy & Landing Page
+  # ============================================
+  nginx:
+    image: nginx:{{ nginx_version }}-alpine
+    volumes:
+      - ./nginx/index.html:/usr/share/nginx/html/index.html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+{% if enable_ssl %}
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+{% endif %}
+    ports:
+      - "80:80"
+{% if enable_ssl %}
+      - "443:443"
+{% endif %}
+{% if participant_hosts | default([]) | length > 0 and participant_published_service_templates | default([]) | length > 0 %}
+{% for service in participant_published_service_templates %}
+{% for host in participant_hosts %}
+{% set port = service.workstation_port_base + loop.index0 %}
+      - "{{ port }}:{{ port }}"
+{% endfor %}
+{% endfor %}
+{% endif %}
+    restart: unless-stopped
+    networks:
+      - training
+    depends_on:
+      - code-server
+      - slidev
+      - whiteboard
+
+  # ============================================
+  # Code Server - VS Code in Browser
+  # ============================================
+  code-server:
+    image: codercom/code-server:{{ code_server_version }}
+    volumes:
+      - ./code-server/entrypoint.sh:/usr/bin/entrypoint.sh
+      - ./code-server/config:/home/coder/.config
+      - ./code-server/entrypoint.d:/entrypoint.d
+      - ./formation:/home/coder/formation
+    environment:
+      - DOCKER_USER=coder
+      - GITHUB_TOKEN={{ github_token }}
+    restart: unless-stopped
+    networks:
+      - training
+
+  # ============================================
+  # Slidev - Presentation Slides
+  # ============================================
+  slidev:
+    build:
+      context: ./slidev/
+    environment:
+      - SLIDEV_BASE=/slides/
+    restart: unless-stopped
+    networks:
+      - training
+
+  # ============================================
+  # Whiteboard - Collaborative Drawing
+  # ============================================
+  whiteboard:
+    image: lovasoa/wbo:v{{ whiteboard_version }}
+    restart: unless-stopped
+    networks:
+      - training
+
+networks:
+  training:
+    driver: bridge

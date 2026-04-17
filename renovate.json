@@ -1,0 +1,55 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    ":assignAndReview(arnaud.hatzenbuhler)",
+    ":automergeMajor",
+    ":dependencyDashboard",
+    ":disableRateLimiting",
+    "docker:pinDigests"
+  ],
+  "packageRules": [
+    {
+      "matchManagers": [
+        "gitlabci"
+      ],
+      "addLabels": [
+        "docker"
+      ],
+      "groupName": "docker"
+    },
+    {
+      "matchManagers": [
+        "terraform",
+        "tflint-plugin"
+      ],
+      "addLabels": [
+        "terraform"
+      ],
+      "groupName": "terraform"
+    },
+    {
+      "matchManagers": [
+        "ansible-galaxy"
+      ],
+      "addLabels": [
+        "ansible"
+      ],
+      "groupName": "ansible"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/\\.yml$/",
+        "/\\.hcl$/",
+        "/\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[^:]+?) depName=(?<depName>.+?)( versioning=(?<versioning>.+?))?( extractVersion=(?<extractVersion>.+?))?( registryUrl=(?<registryUrl>.+?))?\\s.+?[:=]\\s*[\"']?(?<currentValue>.+?)[\"']?\\s"
+      ],
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver-coerced{{/if}}",
+      "extractVersionTemplate": "{{#if extractVersion}}{{{extractVersion}}}{{else}}^v?(?<version>.+)${{/if}}"
+    }
+  ]
+}

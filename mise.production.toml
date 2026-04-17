@@ -1,0 +1,21 @@
+# ============================================
+# Production Task Overrides
+# ============================================
+[tasks."ansible:lint"]
+description = "Lance ansible-lint sur les playbooks"
+depends = ["ansible:init"]
+dir = "ci/ansible"
+run = ["uv run ansible-lint -f json | tee -a ansible-lint.json"]
+
+[tasks."terraform:tflint"]
+run = ["tflint --init", "tflint --format junit | tee tflint.junit.xml"]
+dir = "ci/terraform"
+depends = ["terraform:init"]
+
+[tasks."terraform:tfsec"]
+description = "Lance tfsec sur les fichiers Terraform"
+dir = "ci/terraform"
+depends = ["terraform:init"]
+run = [
+  "tfsec --var-file=training.auto.tfvars --exclude-downloaded-modules --format junit --out tfsec.junit.xml",
+]

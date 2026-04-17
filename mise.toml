@@ -1,0 +1,156 @@
+[settings]
+experimental = true
+
+# ============================================
+# Tools
+# ============================================
+[tools]
+envsubst = "1.4.3"
+opentofu = "1.11.4"
+terraform-docs = "0.21.0"
+tflint = "0.60.0"
+tfsec = "1.28.14"
+trivy = "0.69.3"
+uv = "0.9.26"
+
+# ============================================
+# Environment variables
+# ============================================
+[env]
+ANSIBLE_HOST_KEY_CHECKING = "false"
+DAY = "{{ exec(command='date +%d') }}"
+MONTH = "{{ exec(command='date +%m') }}"
+YEAR = "{{ exec(command='date +%Y') }}"
+
+# ============================================
+# Tasks
+# ============================================
+[tasks.deploy]
+description = "Déploie l'infrastructure complète"
+run = [
+  { task = "terraform:deploy" },
+  { task = "slides:build" },
+  { task = "ansible:deploy" },
+]
+
+[tasks.destroy]
+description = "Détruit l'infrastructure"
+run = [{ task = "terraform:destroy" }]
+
+[tasks.ssh]
+description = "Se connecte en SSH à la workstation"
+dir = "ci/ansible"
+run = [
+  "ssh -i generated/id_rsa ubuntu@$(cat inventory | tail -n 1 | cut -d ' ' -f 1)",
+]
+
+[tasks.cleanup]
+description = "Nettoie les fichiers générés"
+dir = "ci/ansible"
+run = ["rm -rf generated/* files/*.tar inventory || true"]
+
+[tasks.tests]
+description = "Lance tous les tests"
+run = [
+  { task = "terraform:fmt" },
+  { task = "terraform:tflint" },
+  { task = "terraform:tfsec" },
+  { task = "ansible:lint" },
+]
+
+[tasks.docs]
+description = "Génère la documentation"
+run = [{ task = "terraform:docs" }]
+
+# ============================================
+# Terraform tasks
+# ============================================
+[tasks."terraform:init"]
+description = "Initialise Terraform"
+dir = "ci/terraform"
+run = [
+  "envsubst -no-empty -no-unset < templates/backend.tpl > backend.hcl",
+  "envsubst -no-empty -no-unset < templates/training.tpl > training.auto.tfvars",
+  "tofu init -backend-config backend.hcl",
+]
+
+[tasks."terraform:fmt"]
+description = "Formate les fichiers Terraform"
+dir = "ci/terraform"
+depends = ["terraform:init"]
+run = ["tofu fmt"]
+
+[tasks."terraform:plan"]
+description = "Planifie les changements Terraform"
+dir = "ci/terraform"
+depends = ["terraform:init"]
+run = ["tofu plan"]
+
+[tasks."terraform:deploy"]
+alias = "terraform:apply"
+description = "Applique les changements Terraform"
+dir = "ci/terraform"
+depends = ["terraform:init"]
+run = ["tofu apply -auto-approve"]
+
+[tasks."terraform:destroy"]
+description = "Détruit l'infrastructure Terraform"
+dir = "ci/terraform"
+depends = ["terraform:init"]
+run = ["tofu destroy -auto-approve"]
+
+[tasks."terraform:tflint"]
+description = "Lance tflint sur les fichiers Terraform"
+dir = "ci/terraform"
+depends = ["terraform:init"]
+run = ["tflint --init", "tflint --var-file=training.auto.tfvars"]
+
+[tasks."terraform:tfsec"]
+description = "Lance tfsec sur les fichiers Terraform"
+dir = "ci/terraform"
+depends = ["terraform:init"]
+run = ["tfsec --var-file=training.auto.tfvars --exclude-downloaded-modules"]
+
+[tasks."terraform:docs"]
+description = "Génère la documentation Terraform"
+dir = "ci/terraform"
+run = [
+  "rm -rf .terraform .terraform.lock.hcl || true",
+  "terraform-docs markdown . --output-file README.md",
+]
+
+# ============================================
+# Ansible tasks
+# ============================================
+[tasks."uv:sync"]
+description = "Installe les dependances UV"
+run = ["uv sync"]
+
+[tasks."ansible:init"]
+description = "Installe les dépendances Ansible"
+depends = ["uv:sync"]
+dir = "ci/ansible"
+run = "uv run ansible-galaxy install -r requirements.yml --force"
+sources = ["ci/ansible/requirements.yml"]
+
+[tasks."ansible:lint"]
+description = "Lance ansible-lint sur les playbooks"
+depends = ["uv:sync"]
+dir = "ci/ansible"
+run = "uv run ansible-lint"
+
+[tasks."ansible:deploy"]
+alias = "ansible:playbook"
+description = "Exécute le playbook Ansible"
+dir = "ci/ansible"
+depends = ["ansible:init"]
+run = "uv run ansible-playbook -i inventory playbook.yml -vv"
+
+# ============================================
+# Slides tasks
+# ============================================
+[tasks."slides:build"]
+description = "Génère les slides depuis le template"
+dir = "formation/slides"
+run = "envsubst -no-empty -no-unset < slides.default.tpl > slides.md"
+outputs = ["formation/slides/slides.md"]
