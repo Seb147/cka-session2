@@ -1,0 +1,316 @@
+---
+- name: Deploy Training Stack
+  hosts: workstation
+  become: true
+  pre_tasks:
+    - name: Load variables
+      ansible.builtin.include_vars:
+        dir: "{{ playbook_dir }}/generated"
+        ignore_unknown_extensions: true
+    - name: Fetch Github_token
+      ansible.builtin.set_fact:
+        github_token: "{{ lookup('ansible.builtin.env', 'GITHUB_TOKEN', default='') }}"
+        smtp_username: "{{ lookup('ansible.builtin.env', 'SMTP_USERNAME', default='') }}"
+        smtp_password: "{{ lookup('ansible.builtin.env', 'SMTP_PASSWORD', default='') }}"
+        trainer_email: "{{ lookup('ansible.builtin.env', 'TRAINER_EMAIL', default='') }}"
+    - name: Validate variables
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ deploy_arguments_specs }}"
+  tasks:
+    # ============================================
+    # Install Docker
+    # ============================================
+    - name: Deploy Docker
+      when: inventory_hostname != "localhost"
+      block:
+        - name: Update apt cache
+          ansible.builtin.apt:
+            update_cache: true
+            cache_valid_time: 600
+          become: true
+          when: ansible_facts.os_family == 'Debian'
+        - name: Install Docker
+          ansible.builtin.include_role:
+            name: geerlingguy.docker
+
+    # ============================================
+    # Create directory structure
+    # ============================================
+    - name: Create deployment directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+      loop:
+        - "{{ deploy_path }}"
+        - "{{ deploy_path }}/certbot/conf"
+        - "{{ deploy_path }}/certbot/www"
+        - "{{ deploy_path }}/code-server/config/code-server"
+        - "{{ deploy_path }}/code-server/config/mise"
+        - "{{ deploy_path }}/code-server/entrypoint.d"
+        - "{{ deploy_path }}/formation"
+        - "{{ deploy_path }}/nginx"
+        - "{{ deploy_path }}/slidev/slides"
+
+    # ============================================
+    # Template Docker files
+    # ============================================
+    - name: Template Docker Compose file
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0644"
+      loop:
+        - src: docker-compose.yml.j2
+          dest: "{{ deploy_path }}/docker-compose.yml"
+
+    # ============================================
+    # Template Code Server files
+    # ============================================
+    - name: Template Nginx files
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0644"
+      loop:
+        - src: nginx/nginx.conf.j2
+          dest: "{{ deploy_path }}/nginx/default.conf"
+        - src: nginx/index.html.j2
+          dest: "{{ deploy_path }}/nginx/index.html"
+
+
+    # ============================================
+    # Template Code Server files
+    # ============================================
+    - name: Template scripts to start code-server
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+      loop:
+        - src: code-server/entrypoint.sh
+          dest: "{{ deploy_path }}/code-server/entrypoint.sh"
+        - src: code-server/extensions.txt.j2
+          dest: "{{ deploy_path }}/code-server/entrypoint.d/extensions.txt"
+        - src: code-server/mise.toml.j2
+          dest: "{{ deploy_path }}/code-server/config/mise/mise.toml"
+        - src: code-server/code-server-config.yaml.j2
+          dest: "{{ deploy_path }}/code-server/config/code-server/config.yaml"
+
+    - name: Template scripts for code-server entrypoint
+      ansible.builtin.template:
+        src: "files/{{ item }}"
+        dest: "{{ deploy_path }}/code-server/entrypoint.d/{{ item }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+      loop: "{{ code_server_entrypoint_scripts }}"
+
+    - name: Template files for code-server entrypoint
+      ansible.builtin.template:
+        src: "files/{{ item }}"
+        dest: "{{ deploy_path }}/code-server/entrypoint.d/{{ item }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0644"
+      loop: "{{ code_server_entrypoint_files }}"
+
+    # ============================================
+    # SSL Certificate (Let's Encrypt)
+    # ============================================
+    - name: Generate SSL certificate
+      when: enable_ssl
+      block:
+        - name: Check if SSL certificate exists
+          ansible.builtin.stat:
+            path: "{{ deploy_path }}/certbot/conf/live/{{ dns_name }}/fullchain.pem"
+          register: ssl_cert
+          become: true
+        - name: Generate initial SSL certificate (standalone mode)
+          community.docker.docker_container:
+            name: certbot-init
+            image: certbot/certbot
+            state: started
+            auto_remove: true
+            detach: false
+            published_ports:
+              - "80:80"
+            volumes:
+              - "{{ deploy_path }}/certbot/conf:/etc/letsencrypt"
+            command: >
+              certonly
+              --standalone
+              --email {{ letsencrypt_email }}
+              --agree-tos
+              --no-eff-email
+              -d {{ dns_name }}
+          become: true
+          when: not ssl_cert.stat.exists | default(true)
+
+    # ============================================
+    # Deploy Slides
+    # ============================================
+    # Slidev setup
+    - name: Template slidev files
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ deploy_path }}/slidev/{{ item.dest }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - src: slidev/entrypoint.sh.j2
+          dest: entrypoint.sh
+          mode: "0755"
+        - src: slidev/Dockerfile.j2
+          dest: Dockerfile
+          mode: "0644"
+        - src: slidev/vite.config.ts.j2
+          dest: slides/vite.config.ts
+          mode: "0644"
+
+    - name: Archive slides directory
+      community.general.archive:
+        path: "{{ playbook_dir }}/../../formation/slides"
+        dest: "{{ playbook_dir }}/files/slides.tar"
+        format: tar
+        mode: "0644"
+        exclusion_patterns:
+          - "*node_modules*"
+          - "*package-lock.json*"
+          - "*slides.default.tpl"
+      become: false
+      register: slides_tar
+      delegate_to: localhost
+
+    - name: Unarchive slides to slidev directory
+      ansible.builtin.unarchive:
+        src: "{{ slides_tar.dest | basename }}"
+        dest: "{{ deploy_path }}/slidev/"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+
+    # ============================================
+    # Deploy Formation
+    # ============================================
+    # Formation content
+    - name: Zip formation
+      community.general.archive:
+        path:
+          - "{{ playbook_dir }}/../../formation"
+        exclusion_patterns:
+          - "*solution*"
+          - "*node_modules*"
+        dest: "{{ playbook_dir }}/files/formation.tar"
+        format: tar
+        mode: "0775"
+      become: false
+      register: tar
+      delegate_to: localhost
+
+    - name: Copy formation to server
+      ansible.builtin.copy:
+        src: "{{ tar.dest }}"
+        dest: "{{ ansible_facts.env.HOME }}/{{ tar.dest | basename }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+
+    - name: Create directories for participants
+      ansible.builtin.file:
+        path: "{{ deploy_path }}/formation/{{ participant }}"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0755"
+      loop: "{{ participants | default([participant_name]) }}"
+      loop_control:
+        loop_var: participant
+
+    - name: Unarchive formation to participants
+      ansible.builtin.unarchive:
+        src: "{{ ansible_facts.env.HOME }}/formation.tar"
+        dest: "{{ deploy_path }}/formation/{{ participant }}"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0775"
+        remote_src: true
+      loop: "{{ participants | default([participant_name]) }}"
+      loop_control:
+        loop_var: participant
+
+    # ============================================
+    # Deploy Stack
+    # ============================================
+    - name: Build and start Docker Compose stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ deploy_path }}"
+        state: present
+        build: always
+        pull: always
+        recreate: always
+      register: docker_compose_result
+
+    - name: Vérifier que les endpoints principaux répondent en 200
+      ansible.builtin.uri:
+        url: "{{ url_scheme }}://{{ dns_name }}{{ item }}"
+        method: GET
+        status_code: 200
+      loop:
+        - /whiteboard
+        - /slides
+        - /ide
+      register: endpoint_checks
+      retries: 20
+      delay: 5
+      until: endpoint_checks.status in [200]
+
+    - name: Generate platform informations for localhost
+      when: inventory_hostname == "localhost"
+      block:
+        - name: Set code-server informations
+          ansible.builtin.set_fact:
+            code_server_info:
+              url: "https://{{ dns_name }}"
+              password: "{{ code_server_password }}"
+
+        - name: Generate informations to localhost
+          ansible.builtin.copy:
+            content: "{{ code_server_info | to_nice_yaml }}"
+            dest: "{{ playbook_dir }}/generated/code_server.yml"
+            mode: "0644"
+          delegate_to: localhost
+          become: false
+
+    - name: Sending an e-mail using Office365 SMTP
+      community.general.mail:
+        host: smtp.office365.com
+        port: 587
+        username: "{{ smtp_username }}"
+        password: "{{ smtp_password }}"
+        from: "{{ smtp_username }}"
+        to: "{{ lookup('ansible.builtin.env', 'TRAINER_EMAIL') }}"
+        subject: "Déploiement de la plateforme {{ dns_name }}"
+        subtype: plain
+        body: |
+          Bonjour,
+
+          Voici les informations pour votre platforme de formation
+          - URL = {{ url_scheme }}://{{ dns_name }}
+          - Mot de passe pour l'IDE = {{ code_server_password }}
+
+          Bonne formation !
+      when:
+        - inventory_hostname != "localhost"
+        - smtp_username | length > 0
+        - smtp_password | length > 0
+        - trainer_email | length > 0

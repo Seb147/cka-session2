@@ -1,0 +1,9 @@
+_commit: 16e7537
+_src_path: https://gitlab.neosoft.fr/neo-training/templates/template-formation.git
+cloud_platform: aws
+needs_kubernetes: true
+needs_vpc: true
+trainer_email: arnaud.hatzenbuhler@neosoft.fr
+training_name: CKA
+training_subtitle: Préparation à la certification Certified Kubernetes Administration
+

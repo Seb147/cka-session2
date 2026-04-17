@@ -1,0 +1,86 @@
+# ============================================
+# Development-specific Tools
+# ============================================
+[tools]
+node = "24"
+pre-commit = "4.5.1"
+python = "3.13"
+
+# ============================================
+# Development Hooks
+# ============================================
+[hooks]
+enter = '''
+pre-commit install
+uv sync --active
+'''
+
+# ============================================
+# Training Environment Variables
+# ============================================
+[env]
+TRAINING_NAME = "Kubernetes-CKA"
+TRAINING_SUBTITLE = "Préparation à la certification Certified Kubernetes Administration"
+TRAINING_DNS_NAME = "{{ env.TRAINING_NAME }}"
+TRAINING_INSTANCE_SIZE = "small"
+TRAINER_LOGIN = "arnaud.hatzenbuhler"
+TRAINER_NAME = "Arnaud Hatzenbuhler"
+TRAINER_EMAIL = "arnaud.hatzenbuhler@neosoft.fr"
+PARTICIPANTS = "arnaud.hatzenbuhler"
+
+
+# ============================================
+# Slides tasks
+# ============================================
+[tasks."slides:init"]
+description = "Installe les dépendances Node.js"
+dir = "formation/slides"
+run = "npm install"
+sources = ["formation/slides/package.json"]
+
+[tasks."slides:show"]
+alias = "slides:dev"
+description = "Lance Slidev en mode développement"
+dir = "formation/slides"
+depends = ["slides:build", "slides:init"]
+run = ["npx slidev"]
+
+[tasks."slides:export"]
+description = "Exporte les slides en PDF"
+dir = "formation/slides"
+depends = ["slides:build", "slides:init"]
+run = ["npx slidev export"]
+
+# ============================================
+# Local Deployment Tasks
+# ============================================
+[tasks."local:deploy"]
+description = "Déploie la stack en local"
+depends = ["ansible:init", "slides:build"]
+dir = "ci/ansible"
+run = "uv run --active ansible-playbook -i inventory.local playbook.yml -vv --ask-become-pass"
+
+[tasks."local:up"]
+description = "Démarre la stack Docker locale"
+dir = "ci/ansible/generated/local"
+run = "docker compose up -d"
+
+[tasks."local:down"]
+description = "Arrête la stack Docker locale"
+dir = "ci/ansible/generated/local"
+run = "docker compose down"
+
+[tasks."local:logs"]
+description = "Affiche les logs de la stack locale"
+dir = "ci/ansible/generated/local"
+run = "docker compose logs -f"
+
+[tasks."local:restart"]
+description = "Redémarre la stack Docker locale"
+dir = "ci/ansible/generated/local"
+run = "docker compose restart"
+
+[tasks."local:clean"]
+description = "Supprime les fichiers générés localement"
+dir = "ci/ansible"
+run = "rm -rf generated/local"

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ training_name }} - Néosoft Training</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neosoft-dark: #1a1a2e;
+      --neosoft-purple: #6c5ce7;
+      --neosoft-pink: #e84393;
+      --neosoft-gradient: linear-gradient(135deg, #6c5ce7 0%, #e84393 100%);
+      --neosoft-light: #f8f9fa;
+      --neosoft-text: #2d3436;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--neosoft-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background: var(--neosoft-dark);
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .logo {
+      height: 40px;
+    }
+
+    .participant-badge {
+      background: rgba(108, 92, 231, 0.2);
+      color: white;
+      padding: 8px 20px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid rgba(108, 92, 231, 0.4);
+    }
+
+    .participant-badge strong {
+      color: var(--neosoft-purple);
+    }
+
+    /* Main content */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      text-align: center;
+    }
+
+    .formation-title {
+      color: white;
+      font-size: 3rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      background: var(--neosoft-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .formation-subtitle {
+      color: rgba(255,255,255,0.6);
+      font-size: 1.1rem;
+      font-weight: 300;
+      margin-bottom: 50px;
+    }
+
+    /* Cards */
+    .cards-container {
+      display: flex;
+      gap: 30px;
+      flex-wrap: nowrap;
+      justify-content: center;
+      max-width: 1200px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 40px 50px;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      min-width: 250px;
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+      background: rgba(108, 92, 231, 0.1);
+      border-color: var(--neosoft-purple);
+      box-shadow: 0 20px 40px rgba(108, 92, 231, 0.2);
+    }
+
+    .card-icon {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .card-title {
+      color: white;
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .card-description {
+      color: rgba(255,255,255,0.5);
+      font-size: 0.9rem;
+      font-weight: 300;
+    }
+
+    /* Participants section */
+    .participants-section {
+      width: 100%;
+      max-width: 1200px;
+      margin-top: 60px;
+      text-align: left;
+    }
+
+    .participants-section h2 {
+      color: rgba(255,255,255,0.7);
+      font-size: 1.1rem;
+      font-weight: 500;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding-left: 4px;
+    }
+
+    .participant-cards {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .participant-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 24px 28px;
+      min-width: 220px;
+      flex: 1;
+    }
+
+    .participant-card h3 {
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .service-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .service-list li a {
+      color: rgba(255,255,255,0.7);
+      text-decoration: none;
+      font-size: 0.875rem;
+      transition: color 0.2s;
+    }
+
+    .service-list li a:hover {
+      color: var(--neosoft-purple);
+    }
+
+    .port-badge {
+      color: rgba(255,255,255,0.3);
+      font-size: 0.75rem;
+      margin-left: 6px;
+      font-family: monospace;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--neosoft-dark);
+      padding: 20px 40px;
+      text-align: center;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    footer p {
+      color: rgba(255,255,255,0.4);
+      font-size: 0.85rem;
+    }
+
+    footer a {
+      color: var(--neosoft-purple);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .formation-title {
+        font-size: 2rem;
+      }
+
+      .cards-container {
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 300px;
+      }
+
+      header {
+        flex-direction: column;
+        gap: 15px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <img src="https://www.neosoft-training.fr/wp-content/themes/neosoft-training/dist/images/logo-neosoft-training-white.svg"
+         alt="Néosoft Training"
+         class="logo">
+  </header>
+
+  <main>
+    <h1 class="formation-title">{{ training_name }}</h1>
+    <p class="formation-subtitle">Bienvenue dans votre environnement de formation</p>
+
+    <div class="cards-container">
+      <a href="/slides/" class="card">
+        <span class="card-icon">📽️</span>
+        <h2 class="card-title">Slides</h2>
+        <p class="card-description">Support de formation</p>
+      </a>
+
+      <a href="/ide/" class="card">
+        <span class="card-icon">💻</span>
+        <h2 class="card-title">IDE</h2>
+        <p class="card-description">VS Code dans le navigateur</p>
+      </a>
+
+      <a href="/whiteboard/" class="card">
+        <span class="card-icon">🎨</span>
+        <h2 class="card-title">Whiteboard</h2>
+        <p class="card-description">Tableau blanc collaboratif</p>
+      </a>
+    </div>
+{% if participant_hosts | default([]) | length > 0 and participant_published_service_templates | default([]) | length > 0 %}
+    <div class="participants-section">
+      <h2>Accès aux environnements participants</h2>
+      <div class="participant-cards">
+{% for host in participant_hosts %}
+{% set host_idx = loop.index0 %}
+        <div class="participant-card">
+          <h3>👤 {{ host.name }}</h3>
+          <ul class="service-list">
+{% for service in participant_published_service_templates %}
+{% set port = service.workstation_port_base + host_idx %}
+            <li>
+              <a href="{{ url_scheme }}://{{ dns_name }}:{{ port }}" target="_blank">{{ service.description }}</a><span class="port-badge">:{{ port }}</span>
+            </li>
+{% endfor %}
+          </ul>
+        </div>
+{% endfor %}
+      </div>
+    </div>
+{% endif %}
+  </main>
+
+  <footer>
+    <p>© 2026 <a href="https://www.neosoft-training.fr/" target="_blank">Néosoft Training</a> — Formez vos équipes auprès de véritables experts</p>
+  </footer>
+</body>
+
+</html>

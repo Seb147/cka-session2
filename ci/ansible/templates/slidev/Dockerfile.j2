@@ -1,0 +1,15 @@
+FROM node:24-alpine
+
+COPY entrypoint.sh /
+
+WORKDIR /slidev
+
+RUN chmod +x /entrypoint.sh
+
+COPY ./slides /slidev/slides
+
+ENV CHOKIDAR_USEPOLLING=true
+
+EXPOSE 3030
+
+CMD [ "/entrypoint.sh" ]

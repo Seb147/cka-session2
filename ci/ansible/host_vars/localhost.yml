@@ -1,0 +1,27 @@
+---
+# ============================================
+# Local deployment overrides
+# ============================================
+
+# Deployment path (local)
+deploy_path: "{{ playbook_dir }}/generated/local"
+
+# Disable SSL for local
+enable_ssl: false
+url_scheme: http
+
+# DNS name for local
+dns_name: localhost
+
+# Training info (will be overridden by env vars)
+training_name: "{{ lookup('env', 'TRAINING_NAME') }}"
+
+# Participant (single user in local mode)
+participants:
+  - "{{ lookup('env', 'TRAINER_LOGIN') }}"
+
+# User for local deployment
+ansible_user: "{{ lookup('env', 'USER') }}"
+
+# Docker port for local access
+local_port: 8080

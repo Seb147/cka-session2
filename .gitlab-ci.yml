@@ -1,0 +1,294 @@
+stages:
+  - initialize
+  - tests
+  - docs
+  - deploy
+  - destroy
+  - synchronize
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_MESSAGE =~ /^nopipeline/ && $CI_PIPELINE_SOURCE == "push"'
+      when: never
+    - if: $CI_MERGE_REQUEST_IID
+      variables:
+        BRANCH_NAME: $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables:
+        BRANCH_NAME: $CI_COMMIT_BRANCH
+
+variables:
+  # Instance size
+  TRAINING_INSTANCE_SIZE:
+    description: Training instance size
+    value: "small"
+    options:
+      - small
+      - medium
+      - large
+  # Trainer variables
+  TRAINER_NAME:
+    description: Trainer name.
+    value: $GITLAB_USER_NAME
+  TRAINER_LOGIN:
+    description: Trainer Gitlab login. Lowercase only.
+    value: $GITLAB_USER_LOGIN
+  TRAINER_EMAIL:
+    description: Trainer Email
+    value: $GITLAB_USER_EMAIL
+  TRAINER_LOCATION:
+    description: Trainer location. Not used yet.
+  # Training variables
+  TRAINING_NAME:
+    description: Training name
+    value: "kubernetes-cka"
+  TRAINING_SUBTITLE:
+    description: Training subtile
+    value: "Préparation à la certification Certified Kubernetes Administration"
+  TRAINING_DNS_NAME:
+    description: Training DNS name
+    value: "kubernetes-cka"
+  PARTICIPANTS:
+    description: "Participants to the formation. Comma separated values."
+    value: $GITLAB_USER_NAME
+
+  # Scheduling variables
+  TRAINING_START_HOUR:
+    description: "Hour to start the platform (Europe/Paris)"
+    value: "8"
+  TRAINING_STOP_HOUR:
+    description: "Hour to stop the platform (Europe/Paris)"
+    value: "20"
+  TRAINING_DURATION_DAYS:
+    description: "Number of training days the schedule is active"
+    value: "4"
+  ASG_NAMES:
+    description: "Comma-separated ASG names to schedule (empty if none)"
+    value: ""
+
+  # Non-customizable variables
+  # CI variables
+  ENVIRONMENT_DNS_NAME: "${TRAINING_DNS_NAME}.formations.neosoft-training.fr"
+  # Directory variable
+  ANSIBLE_DIRECTORY: ci/ansible
+  TERRAFORM_DIRECTORY: ci/terraform
+  SLIDES_DIRECTORY: formation/slides
+  # Mise variables
+  ALPINE_PACKAGES: "curl git"
+  MISE_INSTALL_PATH: /bin/mise
+  MISE_DATA_DIR: $CI_PROJECT_DIR/.mise
+  MISE_ENV: production
+
+default:
+  image:
+    name: alpine:3.23
+    pull_policy: if-not-present
+  before_script:
+    # Install system dependencies
+    - apk add --no-cache --update $ALPINE_PACKAGES
+    - curl https://mise.run | MISE_INSTALL_PATH=/bin/mise sh
+    - mise install
+  cache:
+    - key: mise-tools
+      paths:
+        - .mise
+      policy: pull
+  tags:
+    - aws
+    - docker
+
+# Templates
+.terraform:
+  cache:
+    - key: mise-tools
+      paths:
+        - .mise
+      policy: pull
+    - key:
+        files:
+          - $TERRAFORM_DIRECTORY/.terraform.lock.hcl
+      paths:
+        - $TERRAFORM_DIRECTORY/.terraform
+  interruptible: false
+
+.git:
+  checkout:
+    - git config --global user.email "arnaud.hatzenbuhler@neosoft.fr"
+    - git config --global user.name "Arnaud Hatzenbuhler"
+    - git checkout $BRANCH_NAME
+    - git remote set-url origin --push https://nobody:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git
+    - git pull origin $BRANCH_NAME
+  push:
+    - git commit --dry-run -a && git commit -a -m "$GIT_COMMIT_MESSAGE"
+    - git push origin $BRANCH_NAME
+
+.rules:
+  gitlab-ci:
+    if: $GITLAB_CI == "false" # Allow tests with gitlab-ci-local
+  merge_request:
+    if: $CI_MERGE_REQUEST_IID
+  default_branch:
+    if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+  schedule:
+    if: $CI_PIPELINE_SOURCE == "schedule"
+  trigger:
+    if: $CI_PIPELINE_SOURCE =~ /^(trigger|pipeline|parent_pipeline)$/
+  deploy:
+    if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web"
+  renovate:
+    if: $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^renovate/
+    when: never
+
+.rules:mr_and_default:
+  rules:
+    - !reference [".rules", "gitlab-ci"]
+    - !reference [".rules", "merge_request"]
+    - !reference [".rules", "default_branch"]
+
+.rules:schedule:
+  rules:
+    - !reference [".rules", "gitlab-ci"]
+    - !reference [".rules", "schedule"]
+
+.rules:trigger:
+  rules:
+    - !reference [".rules", "gitlab-ci"]
+    - !reference [".rules", "trigger"]
+
+.rules:mr_and_default_exclude_renovate:
+  rules:
+    - !reference [".rules", "gitlab-ci"]
+    - !reference [".rules", "renovate"]
+    - !reference [".rules", "merge_request"]
+    - !reference [".rules", "default_branch"]
+
+.rules:deploy:
+  rules:
+    - !reference [".rules", "gitlab-ci"]
+    - !reference [".rules", "deploy"]
+
+.rules:mr_and_default_and_deploy:
+  rules:
+    - !reference [".rules", "gitlab-ci"]
+    - !reference [".rules", "merge_request"]
+    - !reference [".rules", "default_branch"]
+    - !reference [".rules", "deploy"]
+
+# Jobs
+initialize:date:
+  stage: initialize
+  extends:
+    - .rules:mr_and_default_and_deploy
+  script:
+    - echo "DAY=$(date +%d)" >> date.env
+    - echo "MONTH=$(date +%m)" >> date.env
+    - echo "YEAR=$(date +%Y)" >> date.env
+  cache:
+    - key: mise-tools
+      paths:
+        - .mise
+      policy: pull-push
+  artifacts:
+    expire_in: 1 week
+    reports:
+      dotenv: date.env
+
+initialize:terraform:
+  stage: initialize
+  extends:
+    - .terraform
+    - .rules:mr_and_default_and_deploy
+  needs:
+    - initialize:date
+  script:
+    - mise run terraform:init
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - $TERRAFORM_DIRECTORY/backend.hcl
+      - $TERRAFORM_DIRECTORY/training.auto.tfvars
+
+tests:tflint:
+  stage: tests
+  extends:
+    - .terraform
+    - .rules:mr_and_default
+  script:
+    - mise run terraform:tflint
+  artifacts:
+    reports:
+      junit: $TERRAFORM_DIRECTORY/tflint.junit.xml
+
+tests:tfsec:
+  stage: tests
+  extends:
+    - .terraform
+    - .rules:mr_and_default
+  script:
+    - mise run terraform:tfsec
+  artifacts:
+    expire_in: 1 week
+    reports:
+      junit: $TERRAFORM_DIRECTORY/tfsec.junit.xml
+
+tests:ansible-lint:
+  stage: tests
+  extends:
+    - .rules:mr_and_default
+  script:
+    - mise run ansible:lint
+  artifacts:
+    expire_in: 1 week
+    reports:
+      codequality: $ANSIBLE_DIRECTORY/ansible-lint.json
+  allow_failure: true
+
+tests:terraform:
+  stage: tests
+  extends:
+    - .terraform
+    - .rules:mr_and_default
+  script:
+    - mise run terraform:plan
+
+docs:terraform:
+  stage: docs
+  extends:
+    - .rules:mr_and_default_exclude_renovate
+  script:
+    - !reference [".git", "checkout"]
+    - mise run terraform:docs
+    - !reference [".git", "push"]
+  variables:
+    GIT_COMMIT_MESSAGE: nopipeline Update $TERRAFORM_DIRECTORY/$OUTPUT_FILE
+    OUTPUT_FILE: "README.md"
+    GIT_STRATEGY: "clone"
+    GIT_DEPTH: "0"
+  resource_group: docs
+
+platform:deploy:
+  stage: deploy
+  extends:
+    - .terraform
+    - .rules:deploy
+  script:
+    - mise run deploy
+  environment:
+    name: formation
+    url: https://$ENVIRONMENT_DNS_NAME
+    action: start
+    auto_stop_in: "$TRAINING_DURATION_DAYS days"
+    on_stop: platform:destroy
+
+platform:destroy:
+  stage: destroy
+  extends:
+    - .terraform
+    - .rules:deploy
+  dependencies: []
+  script:
+    - mise run destroy
+  environment:
+    name: formation
+    action: stop
+  when: manual

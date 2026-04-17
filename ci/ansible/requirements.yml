@@ -1,0 +1,13 @@
+---
+# Ansible Galaxy Requirements
+# Install with: ansible-galaxy install -r requirements.yml
+
+roles:
+  - name: geerlingguy.docker
+    version: "7.9.0"
+
+collections:
+  - name: community.docker
+    version: ">=5.0.0"
+  - name: community.general
+    version: ">=12.0.0"

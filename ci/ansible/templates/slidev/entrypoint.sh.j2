@@ -1,0 +1,7 @@
+#!/bin/sh
+
+cd ./slides
+
+npm install
+
+npx slidev --remote --base {{ slidev_path | default('/slides/') }}

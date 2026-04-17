@@ -1,0 +1,54 @@
+# VSCode
+.vscode
+
+# Terraform
+.terraform*
+backend.hcl
+*.auto.tfvars
+*.zip
+tflint.junit.xml
+tfsec.junit.xml
+
+# Ansible
+ci/ansible/generated/*
+!inventory*.tpl
+inventory*
+ansible-lint.json
+
+# Slides
+*.html
+formation/slides/dist
+formation/slides/node_modules
+formation/slides/.vite
+formation/slides/slides.default.md
+formation/slides/slides.md
+
+# Taskfile
+.task
+
+# Env files
+*.env
+
+# Renovate
+tmp
+
+# Peru
+.peru
+
+# Devbox
+.devbox
+devbox.lock
+
+# Python
+.venv
+.ansible
+uv.lock
+
+# Node
+package-lock.json
+
+# Gitlab CI local
+.gitlab-ci-local*
+
+# Log files
+*.log

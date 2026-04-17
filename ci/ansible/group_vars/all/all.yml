@@ -1,0 +1,111 @@
+---
+# ============================================
+# Deployment
+# ============================================
+deploy_path: /opt/formation
+
+deploy_arguments_specs: "{{ (deploy_base_arguments_specs | default({})) | combine((deploy_extra_arguments_specs | default({}))) }}"
+
+deploy_base_arguments_spec:
+  dns_name:
+    description: DNS name of the workstation
+    type: str
+    required: true
+  training_name:
+    description: Name of the training
+    type: str
+    required: true
+  training_subtitle:
+    description: Subtitle of the training
+    type: str
+    required: true
+  participants:
+    description: Participants of the training
+    type: list
+    elements: str
+    required: true
+
+# ============================================
+# Docker (geerlingguy.docker role)
+# ============================================
+docker_users:
+  - "{{ ansible_user }}"
+
+# ============================================
+# Network & SSL
+# ============================================
+enable_ssl: true
+url_scheme: https
+letsencrypt_email: "arnaud.hatzenbuhler@neosoft.fr"
+
+# ============================================
+# Nginx variables
+# ============================================
+# renovate: datasource=docker depName=nginx
+nginx_version: 1.29.4
+
+# ============================================
+# Whiteboard variables
+# ============================================
+# renovate: datasource=docker depName=lovasoa/wbo
+whiteboard_version: 1.22.1
+
+# ============================================
+# Code Server - Common variables
+# ============================================
+# renovate: datasource=docker depName=codercom/code-server
+code_server_version: 4.108.0
+code_server_bind_addr: "0.0.0.0:8080"
+code_server_extensions: "{{ (code_server_base_extensions | default([])) + (code_server_extra_extensions | default([])) }}"
+code_server_entrypoint_scripts: "{{ (code_server_base_entrypoint_scripts | default([])) + (code_server_extra_entrypoint_scripts | default([])) }}"
+code_server_entrypoint_files: "{{ (code_server_base_entrypoint_files | default([])) + (code_server_extra_entrypoint_files | default([])) }}"
+
+code_server_base_entrypoint_scripts:
+  - 01-code-server-extensions.sh
+  - 02-mise-tools.sh
+
+code_server_base_entrypoint_files: []
+
+code_server_base_extensions:
+  - ms-ceintl.vscode-language-pack-fr
+  - tyriar.sort-lines
+  - aaron-bond.better-comments
+  - adpyke.codesnap
+  - oderwat.indent-rainbow
+  - redhat.vscode-yaml
+  - usernamehw.errorlens
+  - usernamehw.remove-empty-lines
+
+# ============================================
+# Code Server - Mise tools
+# ============================================
+code_server_mise_tools: "{{ (code_server_base_mise_tools | default([])) + (code_server_extra_mise_tools | default([])) }}"
+code_server_mise_env: "{{ (code_server_base_mise_env | default({})) | combine(code_server_extra_mise_env | default({})) }}"
+
+code_server_base_mise_tools: []
+  # - name: python
+  #   version: "latest"
+
+code_server_base_mise_env: {}
+  # TOTO: "titi"
+
+# ============================================
+# Participant port routing
+# ============================================
+participant_hosts: []
+# Overridden by generated/terraform.yml when participant machines are deployed
+
+participant_published_service_templates: []
+# Static config by the trainer. Example:
+# - name: grafana
+#   port: 3000
+#   workstation_port_base: 13000
+#   description: Grafana
+# - name: confluent-control-center
+#   port: 9021
+#   workstation_port_base: 23000
+#   description: Confluent Control Center
+# - name: prometheus
+#   port: 9090
+#   workstation_port_base: 33000
+#   description: Prometheus
