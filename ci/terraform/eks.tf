@@ -450,71 +450,64 @@ resource "helm_release" "cert_manager" {
       crds = {
         enabled = true
       }
+      # ClusterIssuers are deployed as extraObjects because kubernetes_manifest
+      # cannot be used on a fresh deploy (provider config is unknown at plan time)
+      extraObjects = [
+        {
+          apiVersion = "cert-manager.io/v1"
+          kind       = "ClusterIssuer"
+          metadata = {
+            name = "letsencrypt-staging"
+          }
+          spec = {
+            acme = {
+              server = "https://acme-staging-v02.api.letsencrypt.org/directory"
+              email  = var.trainer_email
+              privateKeySecretRef = {
+                name = "letsencrypt-staging"
+              }
+              solvers = [
+                {
+                  http01 = {
+                    ingress = {
+                      ingressClassName = "traefik"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          apiVersion = "cert-manager.io/v1"
+          kind       = "ClusterIssuer"
+          metadata = {
+            name = "letsencrypt-prod"
+          }
+          spec = {
+            acme = {
+              server = "https://acme-v02.api.letsencrypt.org/directory"
+              email  = var.trainer_email
+              privateKeySecretRef = {
+                name = "letsencrypt-prod"
+              }
+              solvers = [
+                {
+                  http01 = {
+                    ingress = {
+                      ingressClassName = "traefik"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
     })
   ]
 
   depends_on = [module.eks]
-}
-
-# Create ClusterIssuers using kubectl provider
-resource "kubernetes_manifest" "letsencrypt_staging" {
-  manifest = {
-    apiVersion = "cert-manager.io/v1"
-    kind       = "ClusterIssuer"
-    metadata = {
-      name = "letsencrypt-staging"
-    }
-    spec = {
-      acme = {
-        server = "https://acme-staging-v02.api.letsencrypt.org/directory"
-        email  = var.trainer_email
-        privateKeySecretRef = {
-          name = "letsencrypt-staging"
-        }
-        solvers = [
-          {
-            http01 = {
-              ingress = {
-                ingressClassName = "traefik"
-              }
-            }
-          }
-        ]
-      }
-    }
-  }
-
-  depends_on = [helm_release.cert_manager]
-}
-
-resource "kubernetes_manifest" "letsencrypt_production" {
-  manifest = {
-    apiVersion = "cert-manager.io/v1"
-    kind       = "ClusterIssuer"
-    metadata = {
-      name = "letsencrypt-prod"
-    }
-    spec = {
-      acme = {
-        server = "https://acme-v02.api.letsencrypt.org/directory"
-        email  = var.trainer_email
-        privateKeySecretRef = {
-          name = "letsencrypt-prod"
-        }
-        solvers = [
-          {
-            http01 = {
-              ingress = {
-                ingressClassName = "traefik"
-              }
-            }
-          }
-        ]
-      }
-    }
-  }
-
-  depends_on = [helm_release.cert_manager]
 }
 
 ################################################################################
