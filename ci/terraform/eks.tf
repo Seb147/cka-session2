@@ -39,24 +39,7 @@ provider "helm" {
   }
 }
 
-provider "kubectl" {
-  host                   = module.eks.cluster_endpoint
-  cluster_ca_certificate = base64decode(module.eks.cluster_certificate_authority_data)
-  load_config_file       = false
 
-  exec {
-    api_version = "client.authentication.k8s.io/v1beta1"
-    command     = "aws"
-    args = [
-      "eks",
-      "get-token",
-      "--cluster-name",
-      module.eks.cluster_name,
-      "--region",
-      var.region
-    ]
-  }
-}
 
 ################################################################################
 # Data Sources
@@ -474,7 +457,7 @@ resource "helm_release" "cert_manager" {
 }
 
 # Create ClusterIssuers using kubectl provider
-resource "kubectl_manifest" "letsencrypt_staging" {
+resource "kubernetes_manifest" "letsencrypt_staging" {
   yaml_body = yamlencode({
     apiVersion = "cert-manager.io/v1"
     kind       = "ClusterIssuer"
@@ -504,7 +487,7 @@ resource "kubectl_manifest" "letsencrypt_staging" {
   depends_on = [helm_release.cert_manager]
 }
 
-resource "kubectl_manifest" "letsencrypt_production" {
+resource "kubernetes_manifest" "letsencrypt_production" {
   yaml_body = yamlencode({
     apiVersion = "cert-manager.io/v1"
     kind       = "ClusterIssuer"
