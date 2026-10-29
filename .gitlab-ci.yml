@@ -134,7 +134,7 @@ default:
   trigger:
     if: $CI_PIPELINE_SOURCE =~ /^(trigger|pipeline|parent_pipeline)$/
   deploy:
-    if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web"
+    if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/
   renovate:
     if: $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^renovate/
     when: never
