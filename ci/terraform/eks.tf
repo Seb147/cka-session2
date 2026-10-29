@@ -460,6 +460,12 @@ resource "helm_release" "cert_manager" {
           kind       = "ClusterIssuer"
           metadata = {
             name = "letsencrypt-staging"
+            # Hook resources are excluded from the release manifest build, so
+            # they are applied after the cert-manager CRDs from the same chart
+            annotations = {
+              "helm.sh/hook"               = "post-install,post-upgrade"
+              "helm.sh/hook-delete-policy" = "before-hook-creation"
+            }
           }
           spec = {
             acme = {
@@ -485,6 +491,10 @@ resource "helm_release" "cert_manager" {
           kind       = "ClusterIssuer"
           metadata = {
             name = "letsencrypt-prod"
+            annotations = {
+              "helm.sh/hook"               = "post-install,post-upgrade"
+              "helm.sh/hook-delete-policy" = "before-hook-creation"
+            }
           }
           spec = {
             acme = {
