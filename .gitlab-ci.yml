@@ -74,7 +74,7 @@ variables:
   TERRAFORM_DIRECTORY: ci/terraform
   SLIDES_DIRECTORY: formation/slides
   # Mise variables
-  ALPINE_PACKAGES: "curl git"
+  ALPINE_PACKAGES: "curl git aws-cli"
   MISE_INSTALL_PATH: /bin/mise
   MISE_DATA_DIR: $CI_PROJECT_DIR/.mise
   MISE_ENV: production
