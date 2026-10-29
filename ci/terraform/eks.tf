@@ -458,7 +458,7 @@ resource "helm_release" "cert_manager" {
 
 # Create ClusterIssuers using kubectl provider
 resource "kubernetes_manifest" "letsencrypt_staging" {
-  yaml_body = yamlencode({
+  manifest = {
     apiVersion = "cert-manager.io/v1"
     kind       = "ClusterIssuer"
     metadata = {
@@ -482,13 +482,13 @@ resource "kubernetes_manifest" "letsencrypt_staging" {
         ]
       }
     }
-  })
+  }
 
   depends_on = [helm_release.cert_manager]
 }
 
 resource "kubernetes_manifest" "letsencrypt_production" {
-  yaml_body = yamlencode({
+  manifest = {
     apiVersion = "cert-manager.io/v1"
     kind       = "ClusterIssuer"
     metadata = {
@@ -512,7 +512,7 @@ resource "kubernetes_manifest" "letsencrypt_production" {
         ]
       }
     }
-  })
+  }
 
   depends_on = [helm_release.cert_manager]
 }
