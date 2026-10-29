@@ -452,8 +452,10 @@ resource "helm_release" "cert_manager" {
       }
       # ClusterIssuers are deployed as extraObjects because kubernetes_manifest
       # cannot be used on a fresh deploy (provider config is unknown at plan time)
+      # cert-manager's extras-objects template runs tpl() on each entry, so they
+      # must be YAML strings
       extraObjects = [
-        {
+        yamlencode({
           apiVersion = "cert-manager.io/v1"
           kind       = "ClusterIssuer"
           metadata = {
@@ -477,8 +479,8 @@ resource "helm_release" "cert_manager" {
               ]
             }
           }
-        },
-        {
+        }),
+        yamlencode({
           apiVersion = "cert-manager.io/v1"
           kind       = "ClusterIssuer"
           metadata = {
@@ -502,7 +504,7 @@ resource "helm_release" "cert_manager" {
               ]
             }
           }
-        }
+        })
       ]
     })
   ]
