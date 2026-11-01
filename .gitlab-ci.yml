@@ -273,6 +273,11 @@ platform:deploy:
     - .rules:deploy
   script:
     - mise run deploy
+  artifacts:
+    name: "kubeconfig-$CI_PIPELINE_IID"
+    expire_in: 1 week
+    paths:
+      - $ANSIBLE_DIRECTORY/generated/kubeconfig
   environment:
     name: formation
     url: https://$ENVIRONMENT_DNS_NAME
