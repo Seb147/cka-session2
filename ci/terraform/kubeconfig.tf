@@ -68,6 +68,12 @@ output "kubeconfig_path" {
   description = "Path to the generated kubeconfig for local kubectl access"
 }
 
+output "kubeconfig" {
+  value       = local_file.kubeconfig.content
+  description = "Kubeconfig content to save locally (e.g. ~/.kube/config)"
+  sensitive   = true
+}
+
 output "kubectl_instructions" {
   description = "How to use kubectl from the local WSL environment"
   value       = <<-EOT
