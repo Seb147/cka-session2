@@ -138,3 +138,35 @@ server {
 {% endfor %}
 {% endfor %}
 {% endif %}
+{% if participant_clusters | default([]) | length > 0 %}
+# ============================================
+# Participant Kubernetes clusters (Ingress)
+# Each participant cluster publishes its Ingress controller on NodePort 80.
+# Nginx routes the per-participant DNS record
+# (<participant>.{{ dns_name }}) to the participant cluster.
+# ============================================
+{% for cluster in participant_clusters %}
+{% set upstream = "k8s_" ~ (cluster.name | replace("-", "_")) %}
+upstream {{ upstream }} {
+{% for node in cluster.nodes %}
+    server {{ node }}:80 max_fails=2 fail_timeout=10s;
+{% endfor %}
+}
+
+server {
+    listen 80;
+    server_name {{ cluster.name }}.{{ dns_name }};
+
+    location / {
+        proxy_pass http://{{ upstream }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 300s;
+    }
+}
+{% endfor %}
+{% endif %}

@@ -90,12 +90,3 @@ variable "timezone" {
   description = "Timezone for the SSM Automation start/stop schedule"
   default     = "Europe/Paris"
 }
-
-variable "participant_hosts" {
-  type = list(object({
-    name = string
-    ip   = string
-  }))
-  description = "List of participant machines with their private IPs (for Nginx port routing)"
-  default     = []
-}

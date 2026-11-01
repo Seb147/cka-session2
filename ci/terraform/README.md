@@ -33,6 +33,8 @@
 | <a name="module_external_secrets_irsa_role"></a> [external\_secrets\_irsa\_role](#module\_external\_secrets\_irsa\_role) | terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts-eks | ~> 5.0 |
 | <a name="module_key_pair"></a> [key\_pair](#module\_key\_pair) | terraform-aws-modules/key-pair/aws | ~> 2.0 |
 | <a name="module_labels"></a> [labels](#module\_labels) | cloudposse/label/null | 0.25.0 |
+| <a name="module_participant_instances"></a> [participant\_instances](#module\_participant\_instances) | terraform-aws-modules/ec2-instance/aws | ~> 6.0 |
+| <a name="module_participant_security_group"></a> [participant\_security\_group](#module\_participant\_security\_group) | terraform-aws-modules/security-group/aws | ~> 5.0 |
 | <a name="module_security_group"></a> [security\_group](#module\_security\_group) | terraform-aws-modules/security-group/aws | ~> 5.0 |
 | <a name="module_training_user"></a> [training\_user](#module\_training\_user) | terraform-aws-modules/iam/aws//modules/iam-user | 5.58.0 |
 | <a name="module_vpc"></a> [vpc](#module\_vpc) | terraform-aws-modules/vpc/aws | ~> 5.0 |
@@ -54,6 +56,7 @@
 | [aws_iam_role_policy.eks_ssm_control](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
 | [aws_iam_role_policy.scheduler_ssm](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
 | [aws_iam_role_policy.ssm_ec2_control](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
+| [aws_route53_record.participant_records](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_route53_record.record](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route53_record) | resource |
 | [aws_scheduler_schedule.eks_scale_down](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/scheduler_schedule) | resource |
 | [aws_scheduler_schedule.eks_scale_up](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/scheduler_schedule) | resource |
@@ -94,7 +97,7 @@
 | <a name="input_instance_size"></a> [instance\_size](#input\_instance\_size) | Instance type | `string` | `"small"` | no |
 | <a name="input_month"></a> [month](#input\_month) | Month of the training | `string` | n/a | yes |
 | <a name="input_node_groups"></a> [node\_groups](#input\_node\_groups) | n/a | <pre>map(object({<br/>    ami_type        = optional(string, "AL2023_x86_64_STANDARD")<br/>    instances_types = optional(list(string), ["t3.large", "t3.xlarge"])<br/>    disk_size       = optional(number, 30)<br/>    min_size        = optional(number, 0)<br/>    desired_size    = optional(number, 3)<br/>    max_size        = optional(number, 3)<br/>    labels          = optional(map(string), {})<br/>  }))</pre> | <pre>{<br/>  "default_node_group": {<br/>    "desired_size": 3,<br/>    "labels": {<br/>      "role": "apps"<br/>    },<br/>    "max_size": 3,<br/>    "min_size": 0<br/>  }<br/>}</pre> | no |
-| <a name="input_participant_hosts"></a> [participant\_hosts](#input\_participant\_hosts) | List of participant machines with their private IPs (for Nginx port routing) | <pre>list(object({<br/>    name = string<br/>    ip   = string<br/>  }))</pre> | `[]` | no |
+| <a name="input_participant_instance_type"></a> [participant\_instance\_type](#input\_participant\_instance\_type) | EC2 instance type of the participant Kubernetes VMs | `string` | `"t3.large"` | no |
 | <a name="input_participants"></a> [participants](#input\_participants) | Participants to the formation | `string` | n/a | yes |
 | <a name="input_region"></a> [region](#input\_region) | AWS Region | `string` | `"eu-west-3"` | no |
 | <a name="input_start_hour"></a> [start\_hour](#input\_start\_hour) | Hour to start the instance daily via SSM Automation (local time) | `string` | `"8"` | no |

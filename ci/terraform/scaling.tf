@@ -1,6 +1,18 @@
 # ============================================
 # EC2 Scheduler — EventBridge Scheduler Group
 # ============================================
+locals {
+  # Workstation + all participant VMs follow the same start/stop schedule
+  scheduled_instance_ids = concat(
+    [module.workstation.id],
+    [for key, vm in module.participant_instances : vm.id]
+  )
+
+  scheduled_instance_arns = concat(
+    [module.workstation.arn],
+    [for key, vm in module.participant_instances : vm.arn]
+  )
+}
 resource "aws_scheduler_schedule_group" "default" {
   name = "${module.labels.id}-schedules"
 }
@@ -26,8 +38,8 @@ resource "aws_scheduler_schedule" "start" {
     input = jsonencode({
       DocumentName = aws_ssm_document.ec2_start_stop.name
       Parameters = {
-        InstanceId = [module.workstation.id]
-        Action     = ["start"]
+        InstanceIds = local.scheduled_instance_ids
+        Action      = ["start"]
       }
     })
   }
@@ -51,8 +63,8 @@ resource "aws_scheduler_schedule" "stop" {
     input = jsonencode({
       DocumentName = aws_ssm_document.ec2_start_stop.name
       Parameters = {
-        InstanceId = [module.workstation.id]
-        Action     = ["stop"]
+        InstanceIds = local.scheduled_instance_ids
+        Action      = ["stop"]
       }
     })
   }
@@ -69,9 +81,9 @@ resource "aws_ssm_document" "ec2_start_stop" {
     schemaVersion = "0.3"
     description   = "Start or stop EC2 instance"
     parameters = {
-      InstanceId = {
-        type        = "String"
-        description = "EC2 Instance ID"
+      InstanceIds = {
+        type        = "StringList"
+        description = "EC2 Instance IDs"
       }
       Action = {
         type           = "String"
@@ -107,7 +119,7 @@ resource "aws_ssm_document" "ec2_start_stop" {
         inputs = {
           Service     = "ec2"
           Api         = "StartInstances"
-          InstanceIds = ["{{ InstanceId }}"]
+          InstanceIds = ["{{ InstanceIds }}"]
         }
       },
       {
@@ -117,7 +129,7 @@ resource "aws_ssm_document" "ec2_start_stop" {
         inputs = {
           Service     = "ec2"
           Api         = "StopInstances"
-          InstanceIds = ["{{ InstanceId }}"]
+          InstanceIds = ["{{ InstanceIds }}"]
         }
       }
     ]
@@ -156,7 +168,7 @@ resource "aws_iam_role_policy" "ssm_ec2_control" {
           "ec2:StopInstances"
         ]
         Effect   = "Allow"
-        Resource = [module.workstation.arn]
+        Resource = local.scheduled_instance_arns
       }
     ]
   })

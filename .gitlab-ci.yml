@@ -51,6 +51,9 @@ variables:
   PARTICIPANTS:
     description: "Participants to the formation. Comma separated values."
     value: $GITLAB_USER_NAME
+  PARTICIPANT_INSTANCE_TYPE:
+    description: "Instance type of the 3 Kubernetes VMs deployed per participant"
+    value: "t3.large"
 
   # Scheduling variables
   TRAINING_START_HOUR:
