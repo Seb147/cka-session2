@@ -9,7 +9,7 @@
         - k3s_participant | default('') | length > 0
         - participant != k3s_participant
   tasks:
-    - name: Désactiver les services kubeadm (conflit avec k3s sur le port 10250)
+    - name: Désactiver les services kubeadm (seulement pour les VMs provisionnées avant le retrait de kubeadm)
       ansible.builtin.systemd:
         name: "{{ item }}"
         state: stopped

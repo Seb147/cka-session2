@@ -3,7 +3,7 @@
 #
 # The EKS cluster stays available as the shared/demonstration cluster. In
 # addition, each participant (variable `participants`, fed by PARTICIPANTS in
-# .gitlab-ci.yml) gets 3 Ubuntu VMs prepared to deploy its own kubeadm
+# .gitlab-ci.yml) gets 3 Ubuntu VMs prepared to deploy its own k3s
 # cluster, as required by the practical works in formation/tp (static pods,
 # cluster upgrade, etcd backup, control-plane troubleshooting, ...).
 ################################################################################
@@ -82,8 +82,8 @@ module "participant_instances" {
 
   create_iam_instance_profile = false
 
-  # Prerequisites to deploy a kubeadm cluster (containerd, kubeadm, kubelet,
-  # kubectl, swap disabled, kernel modules and sysctls)
+  # Prerequisites to deploy a k3s cluster (swap disabled, kernel modules,
+  # sysctls, curl — see howto.md for the k3s install steps)
   user_data                   = base64encode(templatefile("${path.root}/templates/participant_user_data.sh.tpl", {}))
   user_data_replace_on_change = true
 

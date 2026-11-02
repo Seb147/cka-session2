@@ -52,25 +52,12 @@ jump-host, avec la clé privée de la formation fournie par le formateur :
 ssh -J ubuntu@<training-dns>.formations.neosoft-training.fr ubuntu@<ip-privée-vm>
 ```
 
-## 4. Déployer votre cluster kubeadm
+## 4. Déployer votre cluster Kubernetes sur vos VMs
 
-Sur le control-plane (`ssh <participant>-cp`) :
-
-```bash
-sudo kubeadm init --pod-network-cidr=10.244.0.0/16
-mkdir -p $HOME/.kube && sudo cp /etc/kubernetes/admin.conf $HOME/.kube/config && sudo chown $(id -u):$(id -g) $HOME/.kube/config
-kubectl apply -f https://raw.githubusercontent.com/flannel-io/flannel/master/Documentation/kube-flannel.yml
-```
-
-Sur chacun des deux workers, exécutez la commande `kubeadm join ...` affichée à la
-fin du `kubeadm init` (récupérable ensuite avec
-`kubeadm token create --print-join-command` sur le control-plane).
-
-Vérification :
-
-```bash
-kubectl get nodes   # 3 nœuds Ready
-```
+Les VMs sont préparées pour k3s (swap désactivé, modules noyau, sysctls, curl).
+Suivez le guide **`howto.md`** pour installer votre cluster k3s (serveur sur le
+control-plane, agents sur les 2 workers) et valider l'installation avec les
+tests fournis.
 
 ## 5. Ingress — rendre vos services accessibles depuis Internet
 

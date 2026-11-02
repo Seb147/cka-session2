@@ -1,10 +1,10 @@
 #!/bin/bash
 set -euxo pipefail
 
-# Kubernetes prerequisites for the participant VMs
-# (https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/)
+# Prerequisites to deploy a k3s cluster on the participant VMs
+# (https://docs.k3s.io/)
 
-# Disable swap (required by kubelet)
+# Disable swap (required by kubelet, embedded in k3s)
 swapoff -a
 sed -i.bak '/\sswap\s/ s/^/#/' /etc/fstab
 
@@ -22,19 +22,6 @@ net.ipv4.ip_forward                 = 1
 EOF
 sysctl --system
 
-# Install containerd with systemd cgroup driver
+# curl is required by the k3s install script
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y containerd apt-transport-https ca-certificates curl gpg
-mkdir -p /etc/containerd
-containerd config default > /etc/containerd/config.toml
-sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
-systemctl enable --now containerd
-
-# Install kubeadm, kubelet and kubectl (latest stable minor version)
-K8S_MINOR="$(curl -fsSL https://dl.k8s.io/release/stable.txt | cut -d. -f1-2)"
-mkdir -p /etc/apt/keyrings
-curl -fsSL "https://pkgs.k8s.io/core:/stable:/v$K8S_MINOR/deb/Release.key" | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v$K8S_MINOR/deb/ /" > /etc/apt/sources.list.d/kubernetes.list
-apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y kubelet kubeadm kubectl
-apt-mark hold kubelet kubeadm kubectl
+DEBIAN_FRONTEND=noninteractive apt-get install -y curl

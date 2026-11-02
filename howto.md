@@ -11,13 +11,8 @@ embarqués), parfait pour réaliser les TPs de `formation/tp`.
 ## 0. Prérequis
 
 - VMs accessibles en SSH depuis l'IDE (alias `<participant>-cp` etc.).
-- Une seule fois par VM : les services kubeadm installés automatiquement à la
-  création des VMs (kubelet, containerd) entrent en conflit avec k3s
-  (port 10250) — désactivez-les :
-
-```bash
-sudo systemctl disable --now kubelet containerd
-```
+- Les VMs sont déjà préparées pour k3s : swap désactivé, modules noyau
+  `overlay`/`br_netfilter` et sysctls configurés, `curl` installé. Rien à faire.
 
 ## 1. Installer le serveur k3s (control-plane)
 
@@ -55,8 +50,7 @@ sudo cat /var/lib/rancher/k3s/server/node-token
 
 ## 2. Joindre les 2 workers
 
-Sur chaque worker (`ssh <participant>-worker-1` puis `ssh <participant>-worker-2`),
-après avoir désactivé kubelet/containerd (étape 0) :
+Sur chaque worker (`ssh <participant>-worker-1` puis `ssh <participant>-worker-2`) :
 
 ```bash
 PRIVATE_IP=$(hostname -I | awk '{print $1}')
@@ -149,6 +143,4 @@ sysctls configurés, `curl` disponible.
 # Sur le serveur : sudo /usr/local/bin/k3s-uninstall.sh
 ```
 
-Puis rejouez les étapes 1 et 2. Pour repartir de zéro avec kubeadm à la place,
-les binaires kubeadm/kubelet/kubectl sont pré-installés (réactivez
-`sudo systemctl enable --now containerd kubelet`).
+Puis rejouez les étapes 1 et 2.
