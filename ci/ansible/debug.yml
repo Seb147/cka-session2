@@ -27,11 +27,37 @@
       changed_when: false
       failed_when: false
 
-    - name: Test de login code-server depuis l'intérieur du conteneur
+    - name: Historique des redémarrages des conteneurs
       ansible.builtin.shell: >-
-        docker exec formation-code-server-1 sh -c
-        "curl -s -o /dev/null -w '%{http_code}' -X POST -d 'password=' http://localhost:8080/auth/login"
-        2>&1
+        for c in formation-code-server-1 formation-nginx-1 formation-slidev-1 formation-whiteboard-1; do
+          echo "$c $(docker inspect $c --format '{{ '{{' }}.RestartCount{{ '}}' }} restarts, started {{ '{{' }}.State.StartedAt{{ '}}' }}')";
+        done
+      changed_when: false
+      failed_when: false
+
+    - name: Test de login code-server avec le mot de passe du conteneur
+      ansible.builtin.shell: |
+        P=$(docker exec formation-code-server-1 sh -c "grep '^password:' /home/coder/.config/code-server/config.yaml | awk '{print \$2}'" | tr -d '[:space:]')
+        echo "password in container config: $P"
+        echo -n "login (plain): "
+        docker exec formation-code-server-1 sh -c "curl -s -o /dev/null -w '%{http_code}' -X POST -d 'password=$P' http://localhost:8080/auth/login" || true
+        echo
+        echo -n "login (origin header): "
+        docker exec formation-code-server-1 sh -c "curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: http://localhost:8080' -H 'Content-Type: application/x-www-form-urlencoded' -d \"password=$P\" http://localhost:8080/auth/login" || true
+        echo
+        echo -n "login (body via file): "
+        docker exec formation-code-server-1 sh -c "printf 'password=%s' \"$P\" > /tmp/login.txt; curl -s -o /dev/null -w '%{http_code}' -X POST --data-binary @/tmp/login.txt http://localhost:8080/auth/login" || true
+        echo
+      changed_when: false
+      failed_when: false
+
+    - name: Erreurs nginx 502 récentes
+      ansible.builtin.shell: docker logs formation-nginx-1 2>&1 | grep -E "502|upstream" | tail -10 || echo "no 502 in nginx logs"
+      changed_when: false
+      failed_when: false
+
+    - name: Mémoire et charge
+      ansible.builtin.shell: free -m && docker stats --no-stream --format 'table {{ '{{' }}.Name{{ '}}' }}\t{{ '{{' }}.MemUsage{{ '}}' }}' 2>/dev/null | head -8
       changed_when: false
       failed_when: false
 
