@@ -1,0 +1,17 @@
+Host *
+    StrictHostKeyChecking accept-new
+    ServerAliveInterval 60
+    ServerAliveCountMax 4
+    User ubuntu
+    IdentityFile /home/coder/.ssh/id_rsa
+
+{% for cluster in participant_clusters %}
+Host {{ cluster.name }}-cp
+    HostName {{ cluster.nodes[0] }}
+
+Host {{ cluster.name }}-worker-1
+    HostName {{ cluster.nodes[1] }}
+
+Host {{ cluster.name }}-worker-2
+    HostName {{ cluster.nodes[2] }}
+{% endfor %}

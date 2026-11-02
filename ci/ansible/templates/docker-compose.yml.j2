@@ -41,6 +41,7 @@ services:
       - ./code-server/entrypoint.sh:/usr/bin/entrypoint.sh
       - ./code-server/config:/home/coder/.config
       - ./code-server/entrypoint.d:/entrypoint.d
+      - ./code-server/ssh:/home/coder/.ssh
       - ./formation:/home/coder/formation
     environment:
       - DOCKER_USER=coder

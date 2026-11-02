@@ -63,6 +63,7 @@ code_server_entrypoint_files: "{{ (code_server_base_entrypoint_files | default([
 code_server_base_entrypoint_scripts:
   - 01-code-server-extensions.sh
   - 02-mise-tools.sh
+  - 04-install-ssh-client.sh
 
 code_server_base_entrypoint_files: []
 
