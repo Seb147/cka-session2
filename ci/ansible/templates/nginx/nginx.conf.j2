@@ -1,3 +1,7 @@
+# Long server names (per-participant subdomains) require a bigger hash bucket
+# than the default 64: "could not build server_names_hash" at startup otherwise
+server_names_hash_bucket_size 128;
+
 {% if enable_ssl %}
 server {
     listen 80;
