@@ -1239,17 +1239,20 @@ Edit the existing webapp-hpa HPA to change the maximum replicas from 8 to 10 and
 kubectl edit hpa webapp-hpa -n delta
 
 
+```
 kubectl patch hpa webapp-hpa -n delta \
   --type='json' \
   -p='[
     {"op":"replace","path":"/spec/maxReplicas","value":10},
     {"op":"replace","path":"/spec/metrics/0/resource/target/averageUtilization","value":60}
   ]'
+```
 **********************
 
 7:Add a stabilization window (downscale behavior)
 Patch webapp-hpa in namespace delta to set a downscale stabilization window of 120 seconds.
 
+```
 kubectl patch hpa webapp-hpa -n delta \
   --type='merge' \
   -p='{
@@ -1261,6 +1264,7 @@ kubectl patch hpa webapp-hpa -n delta \
       }
     }
   }'
+```
 
 8: Validation Criteria
 
@@ -1390,10 +1394,12 @@ View the nginx-gateway service
 kubectl get svc -n nginx-gateway nginx-gateway -o yaml
 
 Update the nginx-gateway service to expose ports 30080 for HTTP and 30081 for HTTPS
+```
 kubectl patch svc nginx-gateway -n nginx-gateway --type='json' -p='[
   {"op": "replace", "path": "/spec/ports/0/nodePort", "value": 30080},
   {"op": "replace", "path": "/spec/ports/1/nodePort", "value": 30081}
 ]'
+```
 
 *****************************
 
