@@ -328,4 +328,4 @@ debug:workstation:
     - mise run terraform:init
     - mise exec -- tofu -chdir=$TERRAFORM_DIRECTORY apply -target=local_file.private_key -target=local_file.inventory -auto-approve
     - mise run ansible:init
-    - mise exec -- uv run ansible-playbook -i $ANSIBLE_DIRECTORY/inventory $ANSIBLE_DIRECTORY/debug.yml
+    - mise exec -- uv run ansible-playbook -i $ANSIBLE_DIRECTORY/inventory $ANSIBLE_DIRECTORY/debug.yml -vv
