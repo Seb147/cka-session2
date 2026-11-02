@@ -314,6 +314,6 @@ platform:k3s-install:
     - mise run terraform:init
     - mise exec -- tofu -chdir=$TERRAFORM_DIRECTORY apply -target=local_file.private_key -target=local_file.inventory -auto-approve
     - mise run ansible:init
-    - uv run ansible-playbook -i $ANSIBLE_DIRECTORY/inventory $ANSIBLE_DIRECTORY/k3s.yml -e k3s_participant="$K3S_PARTICIPANT"
+    - mise exec -- uv run ansible-playbook -i $ANSIBLE_DIRECTORY/inventory $ANSIBLE_DIRECTORY/k3s.yml -e k3s_participant="$K3S_PARTICIPANT"
   environment:
     name: formation
