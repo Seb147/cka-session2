@@ -170,10 +170,10 @@ hideInToc: true
 
 > **Challenges** — Forgetting that kubectl is namespace-scoped (a missing pod is often just in another namespace); switching namespace via the context (`kubectl config set-context --current --namespace=...`); deleting a namespace deletes **everything** inside it. Some resources (nodes, PVs) are cluster-scoped and live outside namespaces.
 
-Créer un namespace: kubectl create namespace <name>
-Changer de namespace: kubectl config set-context --current --namespace=<name>
-Lister les namespaces: kubectl get namespaces
-Supprimer un namespace: kubectl delete namespaces <name>
+Créer un namespace: `kubectl create namespace <name>`
+Changer de namespace: `kubectl config set-context --current --namespace=<name>`
+Lister les namespaces: `kubectl get namespaces`
+Supprimer un namespace: `kubectl delete namespaces <name>`
 
 ---
 hideInToc: true
@@ -316,7 +316,7 @@ Node Selector
 
 1/Labellisation des Nœuds
 
-kubectl label nodes <node-name> disktype=ssd
+`kubectl label nodes <node-name> disktype=ssd`
 
 2/Configuration du Pod
 
@@ -331,7 +331,7 @@ Node Affinity:
 
 2/Créer un pod avec une d’affinité exist !!!
 
-kubectl label nodes <node-name> environment
+`kubectl label nodes <node-name> environment`
 
 
 ---
@@ -967,7 +967,7 @@ hideInToc: true
 
 kubectl describe pod -n troubleshooting-exercise
 kubectl logs -n troubleshooting-exercise -l app=myapp
-kubectl exec -it -n troubleshooting-exercise <pod-name> -- /bin/sh
+`kubectl exec -it -n troubleshooting-exercise <pod-name> -- /bin/sh`
 kubectl get svc -n troubleshooting-exercise
 kubectl get secrets -n troubleshooting-exercise
 
@@ -1217,7 +1217,7 @@ kubectl autoscale deployment webapp \
 
 4: Verify the HPA status
 
-Confirm the HPA has been created and is able to read metrics. The TARGETS column in kubectl get hpa must not show <unknown> permanently. Describe the HPA and identify the current number of desired replicas and the last scaling event message.
+Confirm the HPA has been created and is able to read metrics. The TARGETS column in kubectl get hpa must not show `<unknown>` permanently. Describe the HPA and identify the current number of desired replicas and the last scaling event message.
 
 kubectl get hpa -n delta
 
