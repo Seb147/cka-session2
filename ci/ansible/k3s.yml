@@ -165,13 +165,15 @@
           changed_when: false
 
         - name: T4 — Créer l'ingress de test (traefik)
-          ansible.builtin.command: kubectl create ingress howto-test --rule="test.local/*=howto-test:80" --class=traefik
+          ansible.builtin.command: kubectl create ingress howto-test --rule='test.local/*=howto-test:80' --class=traefik
           register: k3s_ingress
           changed_when: true
           failed_when: k3s_ingress.rc != 0 and 'AlreadyExists' not in k3s_ingress.stderr
 
         - name: T4 — Tester le routage ingress via traefik
-          ansible.builtin.command: curl -s -o /dev/null -w '%{http_code}' -H 'Host: test.local' http://127.0.0.1:80/
+          ansible.builtin.command: >-
+            curl -s -o /dev/null -w '%{http_code}' -H 'Host: test.local'
+            http://127.0.0.1:80/
           register: k3s_ingress_test
           until: k3s_ingress_test.stdout == '200'
           retries: 30
@@ -179,7 +181,9 @@
           changed_when: false
 
         - name: T5 — Tester l'accès externe depuis la workstation (nginx -> nœuds)
-          ansible.builtin.command: curl -s -o /dev/null -w '%{http_code}' -H 'Host: test.local' http://{{ hostvars[k3s_server_hostname].k3s_server_ip }}:80/
+          ansible.builtin.command: >-
+            curl -s -o /dev/null -w '%{http_code}' -H 'Host: test.local'
+            http://{{ hostvars[k3s_server_hostname].k3s_server_ip }}:80/
           delegate_to: "{{ groups['workstation'] | first }}"
           become: false
           register: k3s_external_test
