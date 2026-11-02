@@ -1,6 +1,9 @@
-# CKA
 
-## Setup requirements
+---
+hideInToc: true
+---
+
+### Setup requirements
 
 Cluster local **k3s** (script `install-k3s.sh` à la racine du repo) — k3s embarque Traefik, metrics-server, local-path provisioner et le contrôleur NetworkPolicy (kube-router), donc les NetworkPolicies sont supportées :
 
@@ -30,9 +33,13 @@ sudo apt-get update -y
 sudo apt-get install -y figlet
 ```
 
-## Workshops
+### Workshops
 
-### W1: Pods
+---
+hideInToc: true
+---
+
+#### W1: Pods
 
 > **Concept** — A Pod is the smallest deployable unit in Kubernetes: one or more containers sharing network, storage and lifecycle. It is the object everything else builds on.
 
@@ -46,7 +53,11 @@ sudo apt-get install -y figlet
   * How many pods do we have now ? ==> kubectl get pods
   * Which nodes are the pods on ? ==> kubectl get pods -o wide
 
-### W2: SecurityContext
+---
+hideInToc: true
+---
+
+#### W2: SecurityContext
 
 > **Concept** — A SecurityContext controls the security settings of a pod or container: UID/GID (`runAsUser`), Linux capabilities, privileged mode, filesystem permissions.
 
@@ -62,7 +73,11 @@ quelle user est en train de faire touner le process ?
 
 ajouter capabilities "SYS_TIME"
 
-### W3: multi-container pod & init pod
+---
+hideInToc: true
+---
+
+#### W3: multi-container pod & init pod
 
 > **Concept** — Pods can host several cooperating containers (sidecar pattern) and special init containers that run sequentially before the application containers start — ideal for waiting on dependencies, seeding config or pre-loading data.
 
@@ -84,7 +99,11 @@ Image du Conteneur 1 : ubuntu
 Nom du Conteneur 2 : rubis
 Image du Conteneur 2 : postgres  (+ env POSTGRES_PASSWORD, sinon le conteneur s'arrête en erreur et READY reste à 1/2)
 
-### W4: Pod logging
+---
+hideInToc: true
+---
+
+#### W4: Pod logging
 
 > **Concept** — Kubernetes exposes container stdout/stderr through `kubectl logs`, and live CPU/memory usage through `kubectl top` (pods and nodes).
 
@@ -96,7 +115,11 @@ kubectl top pod
 kubectl top nodes
 
 
-### W5: ReplicaSet
+---
+hideInToc: true
+---
+
+#### W5: ReplicaSet
 
 > **Concept** — A ReplicaSet maintains a constant number of identical pods through a label selector: delete a pod and a replacement appears; scale the spec and pods are added or removed.
 
@@ -111,7 +134,11 @@ delete replicaset
 how many pod exists ?
 
 
-### W6: Deployments 
+---
+hideInToc: true
+---
+
+#### W6: Deployments 
 
 > **Concept** — A Deployment manages ReplicaSets for you and adds declarative updates: rollouts, revision history and rollbacks. It is the standard way to run stateless workloads.
 
@@ -133,7 +160,11 @@ Attention : busybox sans `command` persistante (`sleep 3600`) se termine immédi
 De plus, appliquer le YAML déclaratif après le `create` impératif échoue (`spec.selector: field is immutable`) : supprimez d'abord le deployment.
 
 
-### W7: Namespaces
+---
+hideInToc: true
+---
+
+#### W7: Namespaces
 
 > **Concept** — Namespaces split a single cluster into virtual sub-clusters: scoping resource names, RBAC policies and quotas. `default`, `kube-system`, `kube-public` and `kube-node-lease` exist out of the box.
 
@@ -144,7 +175,11 @@ Changer de namespace: kubectl config set-context --current --namespace=<name>
 Lister les namespaces: kubectl get namespaces
 Supprimer un namespace: kubectl delete namespaces <name>
 
-### W8: Configmaps & Secrets
+---
+hideInToc: true
+---
+
+#### W8: Configmaps & Secrets
 
 > **Concept** — ConfigMaps decouple configuration from images (single keys via `valueFrom` or the whole map via `envFrom`); Secrets do the same for sensitive data.
 
@@ -179,7 +214,11 @@ Créez un fichier YAML pour un Pod qui va utiliser les valeurs du Secret comme v
 kubectl exec -it secret-pod -- /bin/sh
 env | grep SECRET
 
-### W9: ServiceAccount
+---
+hideInToc: true
+---
+
+#### W9: ServiceAccount
 
 > **Concept** — A ServiceAccount is the identity of a workload: pods use its token to authenticate to the Kubernetes API, and RBAC rules grant it permissions.
 
@@ -206,7 +245,11 @@ Un serviceAccount est destiné à être utilisé par des services et des applica
 Pourquoi pourrait-on vouloir désactiver le serviceAccount par défaut dans un pod?
 Désactiver le serviceAccount par défaut dans un Pod peut être utile pour des raisons de sécurité, pour s‘assurer qu’un Pod n’a pas accès aux API de Kubernetes avec des privilèges plus élevés que nécessaires. Cela suit le principe de moindre privilège.
 
-### W10: Manual Scheduling
+---
+hideInToc: true
+---
+
+#### W10: Manual Scheduling
 
 > **Concept** — Normally kube-scheduler places pods on nodes; setting `nodeName` directly in the pod spec bypasses the scheduler entirely — the kubelet runs the pod where you said.
 
@@ -219,7 +262,11 @@ nom du noeud : worker1
 
 (sur le cluster local single-node, le seul nœud est `pc-seb` : un pod `nodeName: worker1` reste Pending — c'est le comportement attendu, le scheduler est contourné)
 
-### W11: Resource Requirements
+---
+hideInToc: true
+---
+
+#### W11: Resource Requirements
 
 > **Concept** — `requests` are what the scheduler reserves to place a pod; `limits` are the maximum a container may consume. They drive scheduling, node capacity accounting and QoS classes (Guaranteed, Burstable, BestEffort).
 
@@ -231,7 +278,11 @@ Pour le CPU, configurez une demande de 100m (100 CPU).
 Pour la mémoire, configurez une demande de 256Mi (256 MiB).
 
 
-### W12: Taints and Tolerations
+---
+hideInToc: true
+---
+
+#### W12: Taints and Tolerations
 
 > **Concept** — Taints repel pods from nodes; a matching toleration in the pod spec allows it to be scheduled on the tainted node. Used to dedicate nodes to special workloads (GPU, control-plane).
 
@@ -251,7 +302,11 @@ kubectl get pods -o wide
 
 kubectl describe pod mytoleratedpod -o wide
 
-### W13: Node Selector & Node Affinity
+---
+hideInToc: true
+---
+
+#### W13: Node Selector & Node Affinity
 
 > **Concept** — Labels on nodes plus `nodeSelector` or node affinity rules steer pods toward matching nodes. Affinity adds rich expressions (`In`, `Exists`, weights) and required vs preferred constraints.
 
@@ -279,7 +334,11 @@ Node Affinity:
 kubectl label nodes <node-name> environment
 
 
-### W14: Readiness and Liveness Probes
+---
+hideInToc: true
+---
+
+#### W14: Readiness and Liveness Probes
 
 > **Concept** — Probes let the platform observe container health: readiness controls whether the pod receives traffic (Service endpoints), liveness controls whether the container is restarted.
 
@@ -294,7 +353,11 @@ kubectl describe pod readiness-demo
 2/Déployez un Pod dans un cluster Kubernetes qui exécute un conteneur basé sur l’image nginx. 
 Configurez une sonde de vivacité pour redémarrer le conteneur si le serveur Nginx ne répond pas sur le port 80.
 
-### W15: Labels Selector Annotations
+---
+hideInToc: true
+---
+
+#### W15: Labels Selector Annotations
 
 > **Concept** — Labels are identifying key/value pairs powering selection everywhere (Services, ReplicaSets, deployments filters, network policies). Annotations carry non-identifying metadata for tools and humans.
 
@@ -325,7 +388,11 @@ Créez un fichier YAML pour un ReplicaSet qui maintient trois replicas de pods a
 app=nginx
 environment=production
 
-### W16: DaemonSets
+---
+hideInToc: true
+---
+
+#### W16: DaemonSets
 
 > **Concept** — A DaemonSet runs exactly one pod replica per node (or per matching node subset) — the pattern for agents: log collectors, monitoring daemons, CNI plugins, kube-proxy itself.
 
@@ -336,7 +403,11 @@ Image Busybox
 
 Après le déploiement, vérifiez que le DaemonSet a bien été déployé sur chaque nœud en utilisant "kubectl get pods -o wide".
 
-### W17: Static Pod
+---
+hideInToc: true
+---
+
+#### W17: Static Pod
 
 > **Concept** — Static pods are managed directly by the kubelet from manifest files in `--pod-manifest-path` (usually `/etc/kubernetes/manifests`), with no scheduler and no controller. The whole control plane runs this way.
 
@@ -348,7 +419,11 @@ vérifier cela.
 (k3s : les manifests static pods sont dans /var/lib/rancher/k3s/server/manifests, écriture root — les composants k3s ne sont PAS des static pods)
 
 
-### W18: Rolling updates & Rollbacks in deployment
+---
+hideInToc: true
+---
+
+#### W18: Rolling updates & Rollbacks in deployment
 
 > **Concept** — Deployments version every change as a revision. `RollingUpdate` (default: 25% maxSurge/maxUnavailable) replaces pods progressively with zero downtime; `Recreate` kills everything first; `rollout undo` restores any previous revision.
 
@@ -396,7 +471,11 @@ kubectl rollout undo deployment/webapp
 kubectl rollout status deployment/webapp
 kubectl rollout history deployment/webapp
 
-### W19: Cluster upgrade
+---
+hideInToc: true
+---
+
+#### W19: Cluster upgrade
 
 > **Concept** — Cluster upgrades follow a strict sequence: backup, drain, upgrade `kubeadm` on the control plane, `kubeadm upgrade apply`, then kubelet/kubectl per node, uncordon, repeat for workers.
 
@@ -404,7 +483,11 @@ kubectl rollout history deployment/webapp
 
 (k3s : pas de kubeadm — mettre à jour le binaire via `curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=... sh` puis restart du service ; drain/uncordon restent identiques)
 
-### W20: How to issue a certificate for a user
+---
+hideInToc: true
+---
+
+#### W20: How to issue a certificate for a user
 
 > **Concept** — The CSR API (`certificates.k8s.io/v1`) lets you request X.509 certificates through the cluster: generate a key + CSR with openssl, submit a CertificateSigningRequest, approve it, and the cluster CA signs it.
 
@@ -412,7 +495,11 @@ kubectl rollout history deployment/webapp
 
 https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/#normal-user
 
-### W21: kubeConfig
+---
+hideInToc: true
+---
+
+#### W21: kubeConfig
 
 > **Concept** — kubeconfig files hold three sections — clusters, users, contexts — and `kubectl` picks one context (cluster + user + namespace). Users can authenticate with certificates, tokens or exec plugins.
 
@@ -426,7 +513,11 @@ affecter le user à ce cluster à travers le context
 faire kubectl get nodes 
 kubectl get pods 
 
-### W22: NetworkPolicies
+---
+hideInToc: true
+---
+
+#### W22: NetworkPolicies
 
 > **Concept** — NetworkPolicies filter pod traffic at L3/L4 (selectors on pods, namespaces, IPs; ingress/egress rules). Selecting a pod switches that direction to **deny-by-default**.
 
@@ -463,7 +554,11 @@ créer un pod dragon dans ce namespace et accéder au pod web
 
 limiter l'accés au pod web au pod existant dans le namespace default 
 
-### W23: Jobs
+---
+hideInToc: true
+---
+
+#### W23: Jobs
 
 > **Concept** — A Job runs pods to **completion** (not forever): batch processing, migrations, one-off scripts. `completions` counts successful pods, `parallelism` bounds concurrency.
 
@@ -478,7 +573,11 @@ parallelism: 3
 
 restartPolicy: OnFailure
 
-### W24: CronJobs
+---
+hideInToc: true
+---
+
+#### W24: CronJobs
 
 > **Concept** — A CronJob creates Jobs on a cron schedule (`* * * * *` = every minute). It wraps the Job semantics of W23 with time-based triggering.
 
@@ -495,7 +594,11 @@ parallelism: 3
 
 restartPolicy: OnFailure
 
-### W25: Services
+---
+hideInToc: true
+---
+
+#### W25: Services
 
 > **Concept** — A Service gives a stable virtual IP + DNS name in front of a changing set of pods, selected by labels; kube-proxy programs the load-balancing rules. Types: ClusterIP (default), NodePort, LoadBalancer.
 
@@ -516,7 +619,11 @@ curl <adresse_ip_service>
 kubectl exec -it curlpod -- /bin/sh
 curl http://<service_ip>
 
-### W26: Ingress
+---
+hideInToc: true
+---
+
+#### W26: Ingress
 
 > **Concept** — An Ingress is an L7 router: HTTP(S) routing rules by host and path to backend Services, with TLS termination. It requires an Ingress controller (NGINX, Traefik…) to do anything.
 
@@ -547,7 +654,11 @@ curl http://<ip>
 
 Pour l'Ingress : utiliser `ingressClassName: traefik` sur k3s (Traefik est embarqué ; sur un cluster avec ingress-nginx, utiliser `nginx`).
 
-### W27: NetworkPolicies
+---
+hideInToc: true
+---
+
+#### W27: NetworkPolicies
 
 > **Concept** — NetworkPolicy recipes are reusable patterns: deny-all, allow-from-labeled-pods, allow-from-namespace, etc. Recipe 02 limits traffic to an application by allowing only pods with a given label as ingress sources.
 
@@ -555,7 +666,11 @@ Pour l'Ingress : utiliser `ingressClassName: traefik` sur k3s (Traefik est embar
 
 https://github.com/ahmetb/kubernetes-network-policy-recipes/blob/master/02-limit-traffic-to-an-application.md
 
-### W28: Volumes
+---
+hideInToc: true
+---
+
+#### W28: Volumes
 
 > **Concept** — Pod volumes provide storage shared by containers: `emptyDir` (ephemeral, lives with the pod) and `hostPath` (a directory of the node's filesystem) are the two manual building blocks before PVC-based storage.
 
@@ -585,7 +700,11 @@ Assurez-vous que volume-cachette est bien attaché.
 
 kubectl describe pod pod-mystere
 
-### W29: PersistentVolumes
+---
+hideInToc: true
+---
+
+#### W29: PersistentVolumes
 
 > **Concept** — PV (cluster resource) and PVC (namespace request) decouple storage consumption from provisioning: a PVC binds to a PV with compatible access modes and capacity, then pods mount the claim.
 
@@ -621,7 +740,11 @@ dans Kubernetes détermine ce qui arrive aux données et au volume lui-même apr
 été libéré d'une revendication persistante de volume (PVC). Les options incluent "Retain" (conserver), qui garde le PV et les données, 
 "Delete" (supprimer), qui supprime le PV et les données, et "Recycle", qui est déprécié.
 
-### W30: StorageClass
+---
+hideInToc: true
+---
+
+#### W30: StorageClass
 
 > **Concept** — A StorageClass names a provisioner and parameters so PVCs can be **dynamically provisioned**: claim the class, and the volume is created on demand — no hand-made PVs.
 
@@ -648,7 +771,11 @@ Nom: meteo-app
 Image: nginx
 Montez le PVC dans le pod au chemin: /usr/share/nginx/html
 
-### W31: StatefulSet
+---
+hideInToc: true
+---
+
+#### W31: StatefulSet
 
 > **Concept** — A StatefulSet gives each replica a stable identity: predictable pod names (`mongodb-0…N`), stable DNS names via a headless Service, ordered deployment/scaling, and a dedicated PVC per replica through `volumeClaimTemplates`.
 
@@ -657,7 +784,11 @@ Montez le PVC dans le pod au chemin: /usr/share/nginx/html
 Créez un fichier YAML "mongodb-statefulset.yaml"
 Créez un fichier mongodb-service.yaml pour définir le service
 
-### W32: KubeConfig
+---
+hideInToc: true
+---
+
+#### W32: KubeConfig
 
 > **Concept** — A reminder of W21: everything kubectl knows — clusters, users, contexts — lives in the kubeconfig file(s). Mastering its structure is a prerequisite for multi-cluster and multi-user workflows.
 
@@ -665,7 +796,11 @@ Créez un fichier mongodb-service.yaml pour définir le service
 
 pas d’exercice
 
-### W33: RBAC
+---
+hideInToc: true
+---
+
+#### W33: RBAC
 
 > **Concept** — RBAC grants verbs on resources: a Role (namespaced) or ClusterRole defines rules, RoleBinding/ClusterRoleBinding attach them to users, groups or ServiceAccounts.
 
@@ -679,7 +814,11 @@ Vérifier si un utilisateur spécifique peut lister des jobs dans un namespace d
 kubectl auth can-i list jobs --as admin-user --namespace prod
 
 
-### W34: CluserRole
+---
+hideInToc: true
+---
+
+#### W34: CluserRole
 
 > **Concept** — ClusterRoles extend RBAC cluster-wide: permissions across all namespaces and access to cluster-scoped resources (nodes, PVs, CRDs). Referenced by a RoleBinding, they are reused as namespaced permissions.
 
@@ -691,7 +830,11 @@ et de créer, mettre à jour et supprimer des pods dans un namespace spécifique
 Étape 1: Créez un ClusterRole avec les permissions nécessaires.
 Étape 2: Créez un ClusterRoleBinding pour attribuer ce rôle à un utilisateur spécifique.
 
-### W28bis: AdmissionControllers
+---
+hideInToc: true
+---
+
+#### W28bis: AdmissionControllers
 
 > **Concept** — Admission controllers are API server plugins intercepting requests after authentication/authorization and before persistence: validating or mutating (NamespaceLifecycle, ResourceQuota, PodSecurity…).
 
@@ -757,7 +900,11 @@ Essayez de répéter l'étape 2 sans l'Admission Controller NamespaceLifecycle e
 Vous devriez avoir observé que l'Admission Controller NamespaceLifecycle empêche la création de nouvelles ressources dans des namespaces en cours de suppression.
 En désactivant l'Admission Controller, vous avez pu voir comment le comportement a changé, permettant de créer des ressources même dans des namespaces en cours de suppression.
 
-### W35: Etcd Backup
+---
+hideInToc: true
+---
+
+#### W35: Etcd Backup
 
 > **Concept** — etcd holds the entire cluster state; a snapshot (`etcdctl snapshot save`) with the proper certs is the cluster backup, and `snapshot restore` rebuilds a data directory from it.
 
@@ -780,7 +927,11 @@ faire un back à paritr de celui qui existe dans le dossier snapshots
 
 (k3s : pas d'etcd — datastore sqlite/kine dans /var/lib/rancher/k3s/server/db ; équivalents root : `k3s etcd-snapshot save` / `k3s server --cluster-reset --cluster-reset-restore-path=<snap>`)
 
-### W36: JsonPath
+---
+hideInToc: true
+---
+
+#### W36: JsonPath
 
 > **Concept** — JSONPath templates (`-o jsonpath='{...}'`) extract any field from API objects — the scalpel of the CKA exam: pod names, node versions, container images, statuses.
 
@@ -804,7 +955,11 @@ En utilisant JsonPath, écrivez les commandes Kubernetes permettant d’extraire
 
 2:Lister tous les noms de pods
 
-### W37: Troubleshooting applicatif
+---
+hideInToc: true
+---
+
+#### W37: Troubleshooting applicatif
 
 > **Concept** — Application debugging is a funnel: `describe` (events) → `logs` (app output) → `exec` (inside the container) → Service/Endpoints → ConfigMaps/Secrets. Each step eliminates a layer.
 
@@ -816,7 +971,11 @@ kubectl exec -it -n troubleshooting-exercise <pod-name> -- /bin/sh
 kubectl get svc -n troubleshooting-exercise
 kubectl get secrets -n troubleshooting-exercise
 
-### W38: troubleshooting ControlPlane
+---
+hideInToc: true
+---
+
+#### W38: troubleshooting ControlPlane
 
 > **Concept** — Control-plane components run as static pods: a broken scheduler stops pod placement, a broken controller-manager stops reconciliation, a broken apiserver stops everything. Worker failures surface as `NotReady` nodes.
 
@@ -897,7 +1056,11 @@ se connetcer sur master : kubectl get nodes
 
 sudo journalctl -u kubelet --no-pager | grep -i kubelet.conf
 
-### W39 Kustomize
+---
+hideInToc: true
+---
+
+#### W39 Kustomize
 
 > **Concept** — Kustomize renders plain YAML into variants without templating: a `base` plus overlays (`dev`/`prod`) transformed by resources, images, commonLabels, namePrefix and patches.
 
@@ -954,13 +1117,21 @@ kustomize-example/
 
 kustomize build overlays/dev/ | kubectl delete -f -
 
-### W40: PodDisruptionBudget
+---
+hideInToc: true
+---
+
+#### W40: PodDisruptionBudget
 
 > **Concept** — A PDB sets a floor of availability (`minAvailable` or `maxUnavailable`) for a set of pods, enforced on **voluntary** disruptions performed through the eviction API (drains, controllers).
 
 > **Challenges** — `kubectl delete pod` bypasses the PDB — only eviction respects it; too strict a budget can block node drains entirely; `ALLOWED DISRUPTIONS` in `kubectl get pdb` is the verification reflex; PDB + deployment replicas must be sized coherently (a PDB cannot protect from node crashes).
 
-### W41: PriorityClass
+---
+hideInToc: true
+---
+
+#### W41: PriorityClass
 
 > **Concept** — PriorityClasses give pods an integer priority: higher-priority pods are scheduled first and, by default, can **preempt** (evict) lower-priority pods when resources are missing. Setup first: metrics-server + `kubectl top`.
 
@@ -997,7 +1168,11 @@ spec:
 ************** End Install metric server ***************
 
 
-### W42: HorizontalPodAutoscaler (HPA)
+---
+hideInToc: true
+---
+
+#### W42: HorizontalPodAutoscaler (HPA)
 
 > **Concept** — The HPA scales a Deployment's replica count automatically from metrics (CPU utilization vs requests, or custom metrics) between `minReplicas` and `maxReplicas`.
 
@@ -1113,7 +1288,11 @@ kubectl get hpa webapp-hpa -n delta \
 # Expected: 120
 
 
-### W43: VerticalPodAutoscaler (VPA)
+---
+hideInToc: true
+---
+
+#### W43: VerticalPodAutoscaler (VPA)
 
 > **Concept** — The VPA recommends (and can apply) right-sized CPU/memory **requests** per container, bounded by a `resourcePolicy` (`minAllowed`/`maxAllowed`). Install it from the autoscaler repo (`vpa-up.sh`).
 
@@ -1181,7 +1360,11 @@ The pods of the api-backend Deployment have been restarted (new pod age)
 
 The new pods are running with updated resource requests that reflect the VPA recommendation
 
-### W44: Gateway API
+---
+hideInToc: true
+---
+
+#### W44: Gateway API
 
 > **Concept** — The Gateway API is the successor of Ingress: role-oriented resources (GatewayClass, Gateway, HTTPRoute) with native traffic splitting, header matching and cross-namespace controls. It requires installing CRDs **and** a controller (NGINX Gateway Fabric here).
 
@@ -1238,7 +1421,11 @@ kubectl get gateway -n engineering
 kubectl get httproute -n engineering
 kubectl describe httproute app-route -n engineering
 
-### W45: Blue-Green Strategy
+---
+hideInToc: true
+---
+
+#### W45: Blue-Green Strategy
 
 > **Concept** — Blue-green runs two full versions side by side and moves 100% of the traffic at once by flipping a Service selector (`version: blue` → `green`): instant cutover, instant rollback.
 
@@ -1251,7 +1438,11 @@ basculer vers Green
 kubectl patch service nginx-service -p '{"spec":{"selector":{"app":"nginx","version":"green"}}}'
 
 
-### W46: Canary strategy
+---
+hideInToc: true
+---
+
+#### W46: Canary strategy
 
 > **Concept** — A canary releases the new version to a small share of users first. With a plain Service, the share equals the pod-count proportion (4 stable + 1 canary ≈ 20% of traffic) since kube-proxy balances evenly.
 
