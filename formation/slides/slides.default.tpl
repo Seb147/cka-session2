@@ -34,20 +34,22 @@ hideInToc: true
 
 # Contenu de la formation
 
-<Toc maxDepth="1" />
+<Toc :maxDepth="1" />
 
 ---
 layout: section
+hideInToc: true
 ---
 
 # Introduction
 
 ---
-src: slides.extra.md
+src: slides.md
 ---
 
 ---
 layout: end
+hideInToc: true
 ---
 
 # Merci !
