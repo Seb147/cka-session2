@@ -1,0 +1,200 @@
+---
+- name: Préparer les VMs participants pour k3s
+  hosts: participants
+  become: true
+  pre_tasks:
+    - name: Restreindre l'exécution au participant demandé
+      ansible.builtin.meta: end_host
+      when:
+        - k3s_participant | default('') | length > 0
+        - participant != k3s_participant
+  tasks:
+    - name: Désactiver les services kubeadm (conflit avec k3s sur le port 10250)
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      failed_when: false
+      loop:
+        - kubelet
+        - containerd
+
+- name: Installer le serveur k3s sur le control-plane
+  hosts: participants
+  become: true
+  pre_tasks:
+    - name: Restreindre l'exécution au participant demandé
+      ansible.builtin.meta: end_host
+      when:
+        - k3s_participant | default('') | length > 0
+        - participant != k3s_participant
+  tasks:
+    - name: Installer k3s server
+      when: role == 'control-plane'
+      ansible.builtin.shell: |
+        set -o pipefail
+        curl -sfL https://get.k3s.io | sh -s - server \
+          --node-ip={{ ansible_facts.default_ipv4.address }} \
+          --write-kubeconfig-mode 644
+        until [ -f /var/lib/rancher/k3s/server/node-token ]; do sleep 2; done
+      args:
+        executable: /bin/bash
+      changed_when: true
+
+    - name: Récupérer le token de join
+      when: role == 'control-plane'
+      ansible.builtin.command: cat /var/lib/rancher/k3s/server/node-token
+      register: k3s_node_token
+      changed_when: false
+
+    - name: Publier les informations de join
+      when: role == 'control-plane'
+      ansible.builtin.set_fact:
+        k3s_server_ip: "{{ ansible_facts.default_ipv4.address }}"
+        k3s_node_token: "{{ k3s_node_token.stdout }}"
+
+    - name: Créer le répertoire .kube
+      when: role == 'control-plane'
+      ansible.builtin.file:
+        path: "/home/{{ ansible_user }}/.kube"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0700"
+
+    - name: Configurer kubectl pour l'utilisateur
+      when: role == 'control-plane'
+      ansible.builtin.copy:
+        src: /etc/rancher/k3s/k3s.yaml
+        dest: "/home/{{ ansible_user }}/.kube/config"
+        remote_src: true
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        mode: "0600"
+
+- name: Joindre les workers au cluster k3s
+  hosts: participants
+  become: true
+  pre_tasks:
+    - name: Restreindre l'exécution au participant demandé
+      ansible.builtin.meta: end_host
+      when:
+        - k3s_participant | default('') | length > 0
+        - participant != k3s_participant
+  tasks:
+    - name: Trouver le serveur k3s du participant
+      ansible.builtin.set_fact:
+        k3s_server_hostname: >-
+          {{ groups['participants']
+             | map('extract', hostvars)
+             | selectattr('participant', 'equalto', participant)
+             | selectattr('role', 'equalto', 'control-plane')
+             | map(attribute='inventory_hostname')
+             | first }}
+
+    - name: Installer k3s agent
+      when: role != 'control-plane'
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | \
+          K3S_URL=https://{{ hostvars[k3s_server_hostname].k3s_server_ip }}:6443 \
+          K3S_TOKEN={{ hostvars[k3s_server_hostname].k3s_node_token }} \
+          sh -s - agent --node-ip={{ ansible_facts.default_ipv4.address }}
+      args:
+        executable: /bin/bash
+      changed_when: true
+
+- name: Vérifier le cluster k3s (tests du howto.md)
+  hosts: participants
+  become: true
+  pre_tasks:
+    - name: Restreindre l'exécution au participant demandé
+      ansible.builtin.meta: end_host
+      when:
+        - k3s_participant | default('') | length > 0
+        - participant != k3s_participant
+  tasks:
+    - name: Définir le serveur k3s du participant
+      ansible.builtin.set_fact:
+        k3s_server_hostname: >-
+          {{ groups['participants']
+             | map('extract', hostvars)
+             | selectattr('participant', 'equalto', participant)
+             | selectattr('role', 'equalto', 'control-plane')
+             | map(attribute='inventory_hostname')
+             | first }}
+
+    - name: Exécuter les tests du howto.md
+      when: role == 'control-plane'
+      block:
+        - name: T1 — Attendre que les 3 nœuds soient Ready
+          ansible.builtin.command: kubectl get nodes
+          register: k3s_nodes
+          until: k3s_nodes.stdout_lines | select('search', ' Ready ') | list | length >= 3
+          retries: 30
+          delay: 5
+          changed_when: false
+
+        - name: T1 — Afficher les nœuds
+          ansible.builtin.debug:
+            var: k3s_nodes.stdout
+
+        - name: T2 — Créer le deployment de test
+          ansible.builtin.command: kubectl create deployment howto-test --image=nginx:1.27-alpine
+          register: k3s_deploy
+          changed_when: true
+          failed_when: k3s_deploy.rc != 0 and 'AlreadyExists' not in k3s_deploy.stderr
+
+        - name: T2 — Attendre le déploiement
+          ansible.builtin.command: kubectl rollout status deployment/howto-test --timeout=180s
+          changed_when: false
+
+        - name: T3 — Exposer en LoadBalancer (klipper-lb)
+          ansible.builtin.command: >-
+            kubectl expose deployment howto-test --name howto-test-lb
+            --port 8080 --target-port 80 --type LoadBalancer
+          register: k3s_expose
+          changed_when: true
+          failed_when: k3s_expose.rc != 0 and 'AlreadyExists' not in k3s_expose.stderr
+
+        - name: T3 — Tester le service via localhost:8080
+          ansible.builtin.command: curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/
+          register: k3s_lb_test
+          until: k3s_lb_test.stdout == '200'
+          retries: 30
+          delay: 5
+          changed_when: false
+
+        - name: T4 — Créer l'ingress de test (traefik)
+          ansible.builtin.command: kubectl create ingress howto-test --rule="test.local/*=howto-test:80" --class=traefik
+          register: k3s_ingress
+          changed_when: true
+          failed_when: k3s_ingress.rc != 0 and 'AlreadyExists' not in k3s_ingress.stderr
+
+        - name: T4 — Tester le routage ingress via traefik
+          ansible.builtin.command: curl -s -o /dev/null -w '%{http_code}' -H 'Host: test.local' http://127.0.0.1:80/
+          register: k3s_ingress_test
+          until: k3s_ingress_test.stdout == '200'
+          retries: 30
+          delay: 5
+          changed_when: false
+
+        - name: T5 — Tester l'accès externe depuis la workstation (nginx -> nœuds)
+          ansible.builtin.command: curl -s -o /dev/null -w '%{http_code}' -H 'Host: test.local' http://{{ hostvars[k3s_server_hostname].k3s_server_ip }}:80/
+          delegate_to: "{{ groups['workstation'] | first }}"
+          become: false
+          register: k3s_external_test
+          until: k3s_external_test.stdout == '200'
+          retries: 10
+          delay: 5
+          changed_when: false
+
+        - name: T5 — Afficher le résultat du test externe
+          ansible.builtin.debug:
+            msg: "Accès externe http://<participant>.<dns>/ -> HTTP {{ k3s_external_test.stdout }}"
+
+      always:
+        - name: T6 — Nettoyer les ressources de test
+          ansible.builtin.command: >-
+            kubectl delete ingress/howto-test service/howto-test-lb deployment/howto-test
+            --ignore-not-found --timeout=60s
+          changed_when: true

@@ -68,6 +68,9 @@ variables:
   ASG_NAMES:
     description: "Comma-separated ASG names to schedule (empty if none)"
     value: ""
+  K3S_PARTICIPANT:
+    description: "Slug of the participant to install k3s on (empty = all participants)"
+    value: ""
 
   # Non-customizable variables
   # CI variables
@@ -300,3 +303,17 @@ platform:destroy:
     name: formation
     action: stop
   when: manual
+
+platform:k3s-install:
+  stage: deploy
+  extends:
+    - .terraform
+    - .rules:deploy
+  when: manual
+  script:
+    - mise run terraform:init
+    - mise exec -- tofu -chdir=$TERRAFORM_DIRECTORY apply -target=local_file.private_key -target=local_file.inventory -auto-approve
+    - mise run ansible:init
+    - uv run ansible-playbook -i $ANSIBLE_DIRECTORY/inventory $ANSIBLE_DIRECTORY/k3s.yml -e k3s_participant="$K3S_PARTICIPANT"
+  environment:
+    name: formation
