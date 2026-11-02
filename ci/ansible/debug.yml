@@ -1,0 +1,40 @@
+---
+- name: Diagnostics workstation
+  hosts: workstation
+  become: true
+  tasks:
+    - name: État des conteneurs
+      ansible.builtin.shell: docker ps -a --format 'table {{ '{{' }}.Names{{ '}}' }}\t{{ '{{' }}.Status{{ '}}' }}'
+      changed_when: false
+
+    - name: Logs code-server (tail)
+      ansible.builtin.shell: docker logs --tail 80 formation-code-server-1 2>&1
+      changed_when: false
+      failed_when: false
+
+    - name: Logs nginx (tail)
+      ansible.builtin.shell: docker logs --tail 30 formation-nginx-1 2>&1
+      changed_when: false
+      failed_when: false
+
+    - name: Contenu du répertoire de config code-server (hôte)
+      ansible.builtin.shell: ls -la /opt/formation/code-server/config/code-server/ && cat /opt/formation/code-server/config/code-server/config.yaml
+      changed_when: false
+      failed_when: false
+
+    - name: Config vue par le conteneur
+      ansible.builtin.shell: docker exec formation-code-server-1 sh -c 'ls -la /home/coder/.config/code-server/ && cat /home/coder/.config/code-server/config.yaml' 2>&1
+      changed_when: false
+      failed_when: false
+
+    - name: Test de login code-server depuis l'intérieur du conteneur
+      ansible.builtin.shell: >-
+        docker exec formation-code-server-1 sh -c
+        "curl -s -o /dev/null -w '%{http_code}' -X POST -d 'password=' http://localhost:8080/auth/login"
+        2>&1
+      changed_when: false
+      failed_when: false
+
+    - name: Uptime de la workstation
+      ansible.builtin.shell: uptime -s && uptime
+      changed_when: false
