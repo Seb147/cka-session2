@@ -290,6 +290,24 @@
         recreate: always
       register: docker_compose_result
 
+    # ============================================
+    # Diagnostics Docker (état des conteneurs et ports)
+    # ============================================
+    - name: Diagnostics Docker après déploiement
+      ansible.builtin.shell: |
+        echo '=== docker ps ==='
+        docker ps -a --format 'table {{ '{{' }}.Names{{ '}}' }}\t{{ '{{' }}.Status{{ '}}' }}\t{{ '{{' }}.Ports{{ '}}' }}'
+        echo '=== nginx logs (tail) ==='
+        docker logs --tail 40 formation-nginx-1 2>&1 || true
+        echo '=== curl localhost:80 ==='
+        curl -s -o /dev/null -w 'local80=%{http_code}\n' http://localhost/ || true
+        echo '=== curl EIP:80 ==='
+        curl -s -o /dev/null -w 'eip80=%{http_code}\n' --max-time 5 http://{{ ansible_facts.default_ipv4.address }}/ || true
+        echo '=== listening ports 80/443 ==='
+        ss -ltnp | grep -E ':(80|443)\s' || echo 'nothing listening on 80/443'
+      changed_when: false
+      failed_when: false
+
     - name: Vérifier que les endpoints principaux répondent en 200
       ansible.builtin.uri:
         url: "{{ url_scheme }}://{{ dns_name }}{{ item }}"
