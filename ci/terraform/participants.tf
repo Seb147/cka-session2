@@ -62,6 +62,20 @@ module "participant_security_group" {
   tags = module.labels.tags
 }
 
+# Node-to-node traffic between the participant VMs of the same cluster
+# (apiserver 6443, etcd 2379-2380, kubelet 10250-10259, CNI overlay/vxlan...).
+# Declared as a standalone rule to let the SG reference itself.
+resource "aws_security_group_rule" "participant_node_to_node" {
+  type        = "ingress"
+  from_port   = 0
+  to_port     = 0
+  protocol    = "-1"
+  description = "All traffic between the participant nodes (k3s node-to-node)"
+
+  security_group_id        = module.participant_security_group.security_group_id
+  source_security_group_id = module.participant_security_group.security_group_id
+}
+
 module "participant_instances" {
   source  = "terraform-aws-modules/ec2-instance/aws"
   version = "~> 6.0"
