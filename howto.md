@@ -55,9 +55,13 @@ Sur chaque worker (`ssh <participant>-worker-1` puis `ssh <participant>-worker-2
 ```bash
 PRIVATE_IP=$(hostname -I | awk '{print $1}')
 
+# Remplacer avec les valeurs récupérées du Control Plane
+CONTROL_PLANE_IP=xxx.xxx.xxx.xxx
+CONTROL_PLANE_TOKEN=azertyuiop
+
 curl -sfL https://get.k3s.io | \
-  K3S_URL=https://<IP-PRIVÉE-DU-CONTROL-PLANE>:6443 \
-  K3S_TOKEN=<TOKEN-RÉCUPÉRÉ-À-L'ÉTAPE-1> \
+  K3S_URL=https://$CONTROL_PLANE_IP:6443 \
+  K3S_TOKEN=$CONTROL_PLANE_TOKEN \
   sh -s - agent --node-ip=$PRIVATE_IP
 ```
 
@@ -87,6 +91,8 @@ kubectl get pods -o wide
 ### T3 — Service LoadBalancer : klipper-lb publie le port sur les nœuds
 
 ```bash
+# Services
+
 kubectl expose deployment howto-test --name howto-test-lb \
   --port 8080 --target-port 80 --type LoadBalancer
 

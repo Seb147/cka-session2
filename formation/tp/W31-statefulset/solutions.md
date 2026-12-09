@@ -47,7 +47,7 @@ spec:
       resources:
         requests:
           storage: 1Gi
-      storageClassName: gp2   # sur EKS, explicitez le StorageClass : un PVC sans storageClassName reste Pending si le plugin DefaultStorageClass n'injecte pas de valeur (constaté sur ce cluster). Sur minikube/k3s, utilisez "standard" ou local-path selon le cluster ; sur k3s récent DefaultStorageClass injecte local-path automatiquement, la ligne y est donc facultative.
+      storageClassName: local-path   # provisionnement dynamique via le local-path provisioner embarqué de k3s ; sur k3s récent, DefaultStorageClass l'injecte automatiquement, la ligne y est donc facultative (sur EKS utilisez gp2, sur minikube standard).
 ```
 
 ## Tâche 3

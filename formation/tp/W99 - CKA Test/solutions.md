@@ -29,7 +29,7 @@ kubectl auth can-i list pods --namespace=audit --as=jane      # yes
 kubectl auth can-i get pods --namespace=audit --as=jane       # yes
 kubectl auth can-i create pods --namespace=audit --as=jane    # no
 ```
-
+kubectl config set-context --current --namespace=
 **Explications :**
 - Un `Role` est limité à un namespace (un `ClusterRole` s'appliquerait à tout le cluster). On limite ici les verbes à `get`, `watch`, `list` — `create` est volontairement absent, d'où le `no` au dernier test.
 - Le `RoleBinding` fait le lien entre le rôle et le sujet (utilisateur, groupe ou ServiceAccount). `--as=jane` permet d'imiter l'utilisateur via l'impersonation, l'outil standard pour vérifier des droits RBAC.

@@ -15,7 +15,7 @@ Créez un fichier `mongodb-statefulset.yaml` :
 - image : `mongo`
 - replicas : 3
 - serviceName : `mongodb-service`
-- un PersistentVolumeClaim par réplique (volumeClaimTemplates), 1Gi
+- un PersistentVolumeClaim par réplique (volumeClaimTemplates), 1Gi, avec `storageClassName: local-path` (provisionnement dynamique du local-path provisioner embarqué de k3s)
 
 ## Tâche 3 — Vérification
 ```bash

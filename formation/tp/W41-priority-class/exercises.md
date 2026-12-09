@@ -1,11 +1,31 @@
 # W41: PriorityClass — Exercices
 
 ## Mise en place — Installer le metrics-server
+
+1. Installez le metrics-server :
 ```bash
 kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+```
+
+2. Éditez le Deployment :
+```bash
 kubectl edit deployment metrics-server -n kube-system
 ```
-Ajoutez les args/ports/probes suivants au conteneur metrics-server :
+
+3. Repérez le conteneur `metrics-server` (`spec.template.spec.containers` → `name: metrics-server`).
+
+   **Modification essentielle** : le manifeste officiel contient déjà les args `--cert-dir=/tmp` et `--secure-port=4443`, ainsi que les `ports`/`probes` sur le port 4443 (rien à y changer). Il faut **ajouter** les deux args suivants à la liste `args:` existante, pour que le metrics-server accepte les certificats kubelet auto-signés (sinon `kubectl top` échoue avec une erreur TLS) :
+
+```yaml
+    args:
+    - --cert-dir=/tmp
+    - --secure-port=4443
+    - --kubelet-insecure-tls                                       # <-- à ajouter
+    - --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname   # <-- à ajouter
+    - --metric-resolution=15s                                      # optionnel : rafraîchit les métriques toutes les 15s au lieu de 60s
+```
+
+   À titre de référence, le conteneur complet ressemble à ceci (les `ports`/`probes` sont normalement déjà corrects dans le manifeste officiel) :
 
 ```yaml
 spec:
@@ -32,7 +52,10 @@ spec:
         port: 4443
         scheme: HTTPS
 ```
-Vérification : `kubectl top nodes`
+
+4. Sauvegardez : le Pod redémarre automatiquement.
+
+Vérification (après ~30-60 s, le temps que le Pod redémarre et collecte les métriques) : `kubectl top nodes` doit afficher les métriques CPU/mémoire.
 
 ## Tâche 1 — Créer une PriorityClass
 Créez une PriorityClass nommée `high-priority` avec :

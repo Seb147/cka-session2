@@ -32,14 +32,28 @@ kubectl delete deployments -n test-backup --all
 ```
 
 ## Tâche 4 — Restaurer à partir du snapshot
-Restaurez l'état du cluster à partir du snapshot dans `/snapshots` :
+
+⚠️ **Ne restaurez jamais dans le répertoire de données d'etcd pendant qu'il tourne**, et n'arrêtez pas seulement kubelet : kubelet ne tue pas les conteneurs déjà en cours d'exécution, etcd continuerait à tourner et à réécrire son répertoire de données.
+
+Arrêtez proprement etcd et kube-apiserver en sortant leurs manifests du répertoire des static pods :
 
 ```bash
-ETCDCTL_API=3 etcdctl snapshot restore /snapshots/etcd-snapshot.db \
-  --data-dir=/var/lib/etcd-restore
+mv /etc/kubernetes/manifests/etcd.yaml /root/etcd.yaml.bak
+mv /etc/kubernetes/manifests/kube-apiserver.yaml /root/kube-apiserver.yaml.bak
 ```
-Faites pointer le manifest d'etcd (`/etc/kubernetes/manifests/etcd.yaml`) vers le répertoire de données restauré (`--data-dir=/var/lib/etcd-restore`), puis vérifiez :
+
+Restaurez le snapshot **directement dans le répertoire de données déjà utilisé par etcd** (`/var/lib/etcd`, celui référencé par le manifest `etcd.yaml`). À partir d'etcd v3.5, la commande recommandée est `etcdutl snapshot restore` :
 
 ```bash
+etcdutl snapshot restore /snapshots/etcd-snapshot.db --data-dir=/var/lib/etcd
+```
+
+Remettez les manifests en place, attendez le redémarrage des static pods puis vérifiez :
+
+```bash
+mv /root/etcd.yaml.bak /etc/kubernetes/manifests/etcd.yaml
+mv /root/kube-apiserver.yaml.bak /etc/kubernetes/manifests/kube-apiserver.yaml
 kubectl get deployments -n test-backup   # app1..app4 sont de retour
 ```
+
+⚠️ Si vous restaurez vers un autre répertoire (ex. `--data-dir=/var/lib/etcd-restore`), vous devez aussi modifier le **volume `hostPath`** du manifest `etcd.yaml` (monté sur `/var/lib/etcd`), pas seulement le flag `--data-dir`. Sinon le conteneur voit un répertoire vide et démarre un cluster etcd vide : namespaces, nodes, workloads… tout disparaît.

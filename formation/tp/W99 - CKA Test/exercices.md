@@ -5,7 +5,7 @@
 Vous avez **90 minutes** pour résoudre les **10 problèmes** ci-dessous (comme le vrai examen CKA : 2 heures, mais le but ici est de s'entraîner dans un format légèrement plus court). Un cluster Kubernetes est disponible (contexte `kubectl config use-context kubernetes-admin@kubernetes` par défaut, sauf indication contraire).
 
 Règles :
-- Travaulez exclusivement en ligne de commande (`kubectl`, `etcdctl`, `kubeadm`...), comme le jour de l'examen.
+- Travaillez exclusivement en ligne de commande (`kubectl`, `etcdctl`, `kubeadm`...), comme le jour de l'examen.
 - La documentation officielle (https://kubernetes.io/docs/) est autorisée.
 - Ne modifiez pas les objets autres que ceux demandés.
 - Chaque problème est indépendant, sauf mention contraire. Si vous êtes bloqué, passez au suivant.
@@ -15,7 +15,7 @@ Barème indicatif : chaque problème vaut ~10 points, comme les poids des domain
 
 ---
 
-## Problème 1 — RBAC (Contrôle d'accès)
+## Problème 1 — RBAC (Contrôle d'accès) - OK 10 pts
 
 Contexte : vous travaillez sur le cluster **cluster1**.
 
@@ -24,7 +24,7 @@ Contexte : vous travaillez sur le cluster **cluster1**.
 3. Créez un RoleBinding nommé `pod-reader-binding` dans le namespace `audit` qui lie le rôle `pod-reader` à l'utilisateur `jane`.
 4. Vérifiez, avec `kubectl auth`, que l'utilisateur `jane` peut lister les Pods dans `audit` mais **pas** créer de Pods dans ce namespace.
 
-## Problème 2 — Maintenance de nœud
+## Problème 2 — Maintenance de nœud - OK 8 pts
 
 Contexte : sur le cluster **cluster1**, le nœud `node1` doit subir une maintenance.
 
@@ -32,7 +32,14 @@ Contexte : sur le cluster **cluster1**, le nœud `node1` doit subir une maintena
 2. Après la maintenance, réactivez la planification sur `node1`.
 3. Vérifiez qu'aucun Pod d'application ne reste bloqué (si un Pod de votre déploiement de test n'est plus programmable, corrigez la cause).
 
-## Problème 3 — Sauvegarde et restauration d'etcd
+-> Utiliser '--delete-emptydir-data' avec kubectl drain :
+-> kubectl drain node1 --ignore-daemonsets --delete-emptydir-data
+-> Sinon les pods utilisant un emptyDir ne seront pas évincés
+-> 
+->     --delete-emptydir-data=false:
+->         Continue even if there are pods using emptyDir (local data that will be deleted when the node is drained).
+
+## Problème 3 — Sauvegarde et restauration d'etcd - OK 5 pts
 
 Contexte : sur le cluster **cluster1** (control-plane), les certificats et la config etcd se trouvent dans `/etc/kubernetes/pki/etcd/` et `/etc/kubernetes/manifests/etcd.yaml`.
 
@@ -43,7 +50,7 @@ Contexte : sur le cluster **cluster1** (control-plane), les certificats et la co
 
 > Un script `prepare-restore.sh` et un namespace de test sont fournis sur le nœud control-plane pour ce problème.
 
-## Problème 4 — Upgrade de cluster
+## Problème 4 — Upgrade de cluster - OK 10 pts
 
 Contexte : le cluster **cluster1** tourne en version `1.30.x`. Vous devez le mettre à jour vers la **prochaine version mineure disponible** (uniquement sur le control-plane ; le worker n'a pas besoin d'être upgradé pour cet exercice).
 
@@ -51,7 +58,7 @@ Contexte : le cluster **cluster1** tourne en version `1.30.x`. Vous devez le met
 2. Vérifiez la version du cluster et l'état des nœuds.
 3. Ne touchez pas à CNI ni aux addons.
 
-## Problème 5 — Déploiement, limites et planification
+## Problème 5 — Déploiement, limites et planification - OK 10 pts
 
 Contexte : cluster **cluster1**, namespace `prod`.
 
@@ -61,7 +68,7 @@ Contexte : cluster **cluster1**, namespace `prod`.
 4. Faites en sorte que le Deployment place ses Pods **uniquement** sur les nœuds portant le label `disk=ssd` (déploiement re-créé, pas de modification sur les nœuds).
 5. Vérifiez le nombre de réplicas prêts. S'il y a moins de 3 Pods programmés, ajoutez le label `disk=ssd` sur un nœud approprié.
 
-## Problème 6 — NetworkPolicy
+## Problème 6 — NetworkPolicy - OK 8 pts
 
 Contexte : cluster **cluster1**, namespace `restricted`.
 
@@ -70,7 +77,42 @@ Contexte : cluster **cluster1**, namespace `restricted`.
 3. Créez une seconde NetworkPolicy nommée `allow-from-external` qui autorise le trafic entrant vers les Pods du namespace `restricted` uniquement depuis les Pods portant le label `app=external` **du même namespace**.
 4. Vérifiez avec un `wget` depuis `external-pod` (auquel vous ajouterez le label `app=external`) que `secure-pod` est joignable, et qu'il ne l'est **pas** depuis un Pod sans ce label.
 
-## Problème 7 — Exposition d'une application (Service + Ingress)
+-> Question pas claire, mais voici les réponses attendues :
+-> `deny-all.yaml` :
+-> 
+-> ```yaml
+-> apiVersion: networking.k8s.io/v1
+-> kind: NetworkPolicy
+-> metadata:
+->   name: deny-all
+->   namespace: restricted
+-> spec:
+->   podSelector: {}          # tous les Pods du namespace
+->   policyTypes:
+->   - Ingress
+->   ingress: []              # aucun flux entrant autorisé
+-> ```
+-> 
+-> `allow-from-external.yaml` :
+-> 
+-> ```yaml
+-> apiVersion: networking.k8s.io/v1
+-> kind: NetworkPolicy
+-> metadata:
+->   name: allow-from-external
+->   namespace: restricted
+-> spec:
+->   podSelector: {}
+->   policyTypes:
+->   - Ingress
+->   ingress:
+->   - from:
+->     - podSelector:
+->         matchLabels:
+->           app: external
+-> ```
+
+## Problème 7 — Exposition d'une application (Service + Ingress) - OK 10 pts
 
 Contexte : cluster **cluster1**, namespace `ing-internal`.
 

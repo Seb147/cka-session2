@@ -4,8 +4,7 @@
 ```bash
 kubectl create namespace delta
 kubectl create deployment webapp -n delta --image=nginx --replicas=1
-kubectl set resources deployment/webapp -n delta \
-  --requests=cpu=200m --limits=cpu=500m
+kubectl set resources deployment/webapp -n delta --requests=cpu=200m --limits=cpu=500m
 ```
 
 ## Tâche 2
